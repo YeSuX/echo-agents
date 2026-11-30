@@ -23,7 +23,8 @@ import {
   mergeSelfHelpDeduped,
   type SelfHelpPanelItem,
 } from "@/lib/derive-self-help"
-import { parseFetchErrorBody } from "@/lib/json-parse"
+import feedback from "@/data/beta-feedback.zh-CN.json"
+import { ConversationRequestError, conversationRequestError } from "@/lib/conversation-request-error"
 import { sseItemsToPanelItems } from "@/lib/sse-self-help"
 import { consumeChatStream } from "@/lib/sse-chat"
 import { AgentThinking } from "@/components/agent-thinking"
@@ -65,7 +66,7 @@ function conversationUserText(messages: ConversationMessage[]): string {
 
 export function ConversationPage(props: ConversationPageProps) {
   const { userId } = useAuth()
-  return <ConversationContent key={userId ?? "visitor"} {...props} />
+  return <ConversationContent key={JSON.stringify([userId, props.initialConversationId, props.guestId])} {...props} />
 }
 
 function ConversationContent({
@@ -80,9 +81,11 @@ function ConversationContent({
     guestId,
   })
   const { isLoading: preferencesLoading, resumeConversation } = persistence
+  const [conversationMissing, setConversationMissing] = useState(false)
   const persistenceUnavailable = preferencesLoading || Boolean(persistence.error)
   const [loadedHistoryId, setLoadedHistoryId] = useState<string | undefined>(undefined)
   const historyLoading = Boolean(initialConversationId && loadedHistoryId !== initialConversationId)
+  const composerBlocked = historyLoading || conversationMissing || persistenceUnavailable
   const [input, setInput] = useState("")
   const [messages, setMessages] = useState<ConversationMessage[]>(() => {
     if (initialMessages.length > 0) return initialMessages
@@ -165,6 +168,7 @@ function ConversationContent({
       })
       .catch((cause) => {
         if (!cancelled) {
+          setConversationMissing(cause instanceof ConversationRequestError && cause.code === "CONVERSATION_NOT_FOUND")
           setError(cause instanceof Error ? cause.message : "读取对话失败")
         }
       })
@@ -176,7 +180,7 @@ function ConversationContent({
 
   const handleSend = useCallback(async () => {
     const text = input.trim()
-    if (!text || isSending || historyLoading || persistenceUnavailable) return
+    if (!text || isSending || composerBlocked) return
     setInput("")
     setError(null)
     const userMsg: ConversationMessage = {
@@ -212,10 +216,7 @@ function ConversationContent({
         signal,
       })
 
-      if (!res.ok) {
-        const errText = await res.text()
-        throw new Error(parseFetchErrorBody(errText) ?? `请求失败 ${res.status}`)
-      }
+      if (!res.ok) throw await conversationRequestError(res)
 
       await consumeChatStream(res, {
         onUpdate: (state) => {
@@ -256,7 +257,12 @@ function ConversationContent({
         ])
         return
       }
-      setError(e instanceof Error ? e.message : "发送失败，请重试")
+      if (e instanceof ConversationRequestError && e.code === "CONVERSATION_NOT_FOUND") {
+        setConversationMissing(true)
+        setError(e.message)
+        return
+      }
+      setError(e instanceof TypeError ? feedback.networkFailure : e instanceof Error ? e.message : "发送失败，请重试")
       setMessages((prev) => [
         ...prev,
         {
@@ -270,7 +276,7 @@ function ConversationContent({
       setIsSending(false)
       abortRef.current = null
     }
-  }, [guestId, input, isSending, historyLoading, persistenceUnavailable, messages, deepseekRequestFields, persistence])
+  }, [guestId, input, isSending, composerBlocked, messages, deepseekRequestFields, persistence])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -327,13 +333,16 @@ function ConversationContent({
         <SupportResourcesDropdown />
       </header>
 
-      {historyLoading && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">Loading the complete conversation history…</p>}
+      {historyLoading && !conversationMissing && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">Loading the complete conversation history…</p>}
       {(error || persistence.error) && (
         <div
           className="shrink-0 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive"
           role="alert"
         >
           {error || persistence.error}
+          {conversationMissing && (
+            <a className="ml-2 underline" href={`/guests/${encodeURIComponent(guestId)}`} target="_blank" rel="noopener noreferrer">{feedback.newConversation}</a>
+          )}
         </div>
       )}
 
@@ -397,7 +406,7 @@ function ConversationContent({
             onKeyDown={handleKeyDown}
             placeholder="输入你想问的…（例如 ta 的经历、态度或观点）"
             className="min-w-0"
-            disabled={isSending || historyLoading || persistenceUnavailable}
+            disabled={isSending || composerBlocked}
             maxLength={MAX_CHAT_INPUT_CHARS}
             aria-label="输入你想问的问题"
           />
@@ -416,7 +425,7 @@ function ConversationContent({
               type="button"
               size="icon"
               onClick={() => void handleSend()}
-              disabled={!input.trim() || historyLoading || persistenceUnavailable}
+              disabled={!input.trim() || composerBlocked}
               aria-label="发送"
             >
               <SendIcon className="size-4" />

@@ -44,7 +44,8 @@ import {
   mergeSelfHelpDeduped,
   type SelfHelpPanelItem,
 } from "@/lib/derive-self-help"
-import { parseFetchErrorBody } from "@/lib/json-parse"
+import feedback from "@/data/beta-feedback.zh-CN.json"
+import { ConversationRequestError, conversationRequestError } from "@/lib/conversation-request-error"
 import { sseItemsToPanelItems } from "@/lib/sse-self-help"
 import { consumeChatStream } from "@/lib/sse-chat"
 import { AgentThinking } from "@/components/agent-thinking"
@@ -86,7 +87,7 @@ function conversationUserText(messages: ConversationMessage[]): string {
 
 export function CompanionConversationPage(props: { initialConversationId?: string }) {
   const { userId } = useAuth()
-  return <CompanionConversationContent key={userId ?? "visitor"} {...props} />
+  return <CompanionConversationContent key={JSON.stringify([userId, props.initialConversationId])} {...props} />
 }
 
 function CompanionConversationContent({
@@ -99,9 +100,11 @@ function CompanionConversationContent({
     mode: "companion",
   })
   const { isLoading: preferencesLoading, resumeConversation } = persistence
+  const [conversationMissing, setConversationMissing] = useState(false)
   const persistenceUnavailable = preferencesLoading || Boolean(persistence.error)
   const [loadedHistoryId, setLoadedHistoryId] = useState<string | undefined>(undefined)
   const historyLoading = Boolean(initialConversationId && loadedHistoryId !== initialConversationId)
+  const composerBlocked = historyLoading || conversationMissing || persistenceUnavailable
   const [input, setInput] = useState("")
   const [messages, setMessages] = useState<ConversationMessage[]>([
     { id: "opening", role: "agent", content: COMPANION_OPENING },
@@ -173,6 +176,7 @@ function CompanionConversationContent({
       })
       .catch((cause) => {
         if (!cancelled) {
+          setConversationMissing(cause instanceof ConversationRequestError && cause.code === "CONVERSATION_NOT_FOUND")
           setError(cause instanceof Error ? cause.message : "读取对话失败")
         }
       })
@@ -185,7 +189,7 @@ function CompanionConversationContent({
   const sendMessage = useCallback(
     async (rawText: string) => {
       const text = rawText.trim()
-      if (!text || isSending || historyLoading || persistenceUnavailable) return
+      if (!text || isSending || composerBlocked) return
       setError(null)
       const userMsg: ConversationMessage = {
         id: `user-${Date.now()}`,
@@ -220,11 +224,7 @@ function CompanionConversationContent({
           signal,
         })
 
-        if (!res.ok) {
-          const errText = await res.text()
-          const parsedErr = parseFetchErrorBody(errText)
-          throw new Error(parsedErr ?? `请求失败 ${res.status}`)
-        }
+        if (!res.ok) throw await conversationRequestError(res)
 
         await consumeChatStream(res, {
           onUpdate: (state) => {
@@ -265,7 +265,12 @@ function CompanionConversationContent({
           ])
           return
         }
-        setError(e instanceof Error ? e.message : "发送失败，请重试")
+        if (e instanceof ConversationRequestError && e.code === "CONVERSATION_NOT_FOUND") {
+          setConversationMissing(true)
+          setError(e.message)
+          return
+        }
+        setError(e instanceof TypeError ? feedback.networkFailure : e instanceof Error ? e.message : "发送失败，请重试")
         setMessages((prev) => [
           ...prev,
           {
@@ -280,15 +285,15 @@ function CompanionConversationContent({
         abortRef.current = null
       }
     },
-    [isSending, historyLoading, persistenceUnavailable, messages, deepseekRequestFields, persistence],
+    [isSending, composerBlocked, messages, deepseekRequestFields, persistence],
   )
 
   const handleSend = useCallback(() => {
     const t = input.trim()
-    if (!t || isSending || historyLoading || persistenceUnavailable) return
+    if (!t || isSending || composerBlocked) return
     setInput("")
     void sendMessage(t)
-  }, [input, isSending, historyLoading, persistenceUnavailable, sendMessage])
+  }, [input, isSending, composerBlocked, sendMessage])
 
   const handleQuickPick = useCallback(
     (text: string) => {
@@ -368,13 +373,16 @@ function CompanionConversationContent({
         </div>
       </header>
 
-      {historyLoading && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">Loading the complete conversation history…</p>}
+      {historyLoading && !conversationMissing && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">Loading the complete conversation history…</p>}
       {(error || persistence.error) && (
         <div
           className="shrink-0 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive"
           role="alert"
         >
           {error || persistence.error}
+          {conversationMissing && (
+            <a className="ml-2 underline" href="/support" target="_blank" rel="noopener noreferrer">{feedback.newConversation}</a>
+          )}
         </div>
       )}
 
@@ -422,7 +430,7 @@ function CompanionConversationContent({
       <div className={styles.composerArea}>
         {!hasConversation && (
           <section className={styles.quickStart} aria-label="选择一个常见问题开始">
-            <QuickReplies replies={COMPANION_QUICK_REPLIES} onPick={handleQuickPick} disabled={isSending || historyLoading || persistenceUnavailable} />
+            <QuickReplies replies={COMPANION_QUICK_REPLIES} onPick={handleQuickPick} disabled={isSending || composerBlocked} />
           </section>
         )}
         <div className={styles.composer}>
@@ -433,7 +441,7 @@ function CompanionConversationContent({
             placeholder="你可以从任何地方开始说起…"
             className={styles.messageInput}
             rows={1}
-            disabled={isSending || historyLoading || persistenceUnavailable}
+            disabled={isSending || composerBlocked}
             maxLength={MAX_CHAT_INPUT_CHARS}
             aria-label="输入消息"
           />
@@ -452,7 +460,7 @@ function CompanionConversationContent({
               type="button"
               className={styles.sendButton}
               onClick={handleSend}
-              disabled={!input.trim() || historyLoading || persistenceUnavailable}
+              disabled={!input.trim() || composerBlocked}
               aria-label="发送消息"
               title="发送消息"
             >
@@ -463,7 +471,7 @@ function CompanionConversationContent({
         <div className={styles.privacyNote}>
           <span className={styles.privacyStatus}>
             <LockKeyholeIcon className="size-3 shrink-0" aria-hidden="true" />
-            {persistence.historyEnabled
+            {persistenceUnavailable ? feedback.unknownPreferences : persistence.historyEnabled
               ? (persistence.isSignedIn ? "对话已加密同步，可随时在记录页删除" : "游客记录已加密保存，可在本浏览器恢复和删除")
               : persistence.isSignedIn
                 ? "云端同步已关闭，本次对话仅临时保留"

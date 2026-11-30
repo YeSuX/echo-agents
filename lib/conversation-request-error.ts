@@ -1,0 +1,17 @@
+import feedback from "@/data/beta-feedback.zh-CN.json"
+import { isJsonRecord, parseJson } from "@/lib/json-parse"
+
+export class ConversationRequestError extends Error {
+  constructor(readonly code: string | null, message: string) {
+    super(message)
+  }
+}
+
+export async function conversationRequestError(response: Response): Promise<ConversationRequestError> {
+  const body = parseJson(await response.text())
+  const code = isJsonRecord(body) && typeof body.code === "string" ? body.code : null
+  const message = isJsonRecord(body) && typeof body.error === "string" ? body.error : null
+  if (code === "CONVERSATION_NOT_FOUND") return new ConversationRequestError(code, feedback.conversationUnavailable)
+  if (code === "SESSION_REQUIRED") return new ConversationRequestError(code, feedback.sessionRequired)
+  return new ConversationRequestError(code, message ?? `HTTP ${response.status}`)
+}

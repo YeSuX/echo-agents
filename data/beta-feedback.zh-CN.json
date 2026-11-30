@@ -1,0 +1,14 @@
+{
+  "conversationUnavailable": "这段对话已无法在当前身份下继续。你可以在新标签页开始对话，原页面的文字仍可复制。",
+  "newConversation": "在新标签页开始对话",
+  "sessionRequired": "未能确认当前会话。请允许本站使用 Cookie，刷新页面后再试。使用账号的用户也可以重新登录。",
+  "networkFailure": "未能连接到对话服务。请检查网络或在系统浏览器中打开本站，再重试。",
+  "authUnavailable": "尚未连接到登录服务，暂时无法发送。请检查网络后刷新重试。如果一直无法连接，可换用系统浏览器或其他网络。",
+  "unknownPreferences": "尚未确认本次对话的保存设置",
+  "usernamePlaceholder": "例如 beta_luna27，请勿填写邮箱",
+  "identifierPlaceholder": "注册时的用户名或已绑定的邮箱",
+  "identifierNotFound": "请核对注册时的用户名（含 beta_ 前缀，如有），或使用已绑定的邮箱。首次使用可选择注册。",
+  "usernameInvalid": "用户名只能包含英文字母、数字、短横线和下划线。请填写用户名，例如 beta_luna27。邮箱请勿填在这里。",
+  "signupHint": "内测用户名请以 beta_ 开头，例如 beta_luna27。可使用英文字母、数字、短横线和下划线，请勿添加邮箱后缀。",
+  "retryPreferences": "重新加载保存设置"
+}

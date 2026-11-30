@@ -1,3 +1,4 @@
+import { conversationRequestError } from "@/lib/conversation-request-error"
 import type { DecryptedTurn } from "@/lib/conversation-content"
 
 type HistoryPage = {
@@ -17,7 +18,7 @@ export async function loadConversationHistory(
     const response = await fetcher(`/api/conversations/${encodeURIComponent(id)}?offset=${offset}`, {
       cache: "no-store", signal,
     })
-    if (!response.ok) throw new Error("Could not load the full conversation. Please refresh and retry.")
+    if (!response.ok) throw await conversationRequestError(response)
     const page = await response.json() as HistoryPage
     turns.push(...page.turns)
     if (page.nextOffset === null || page.nextOffset === undefined) {

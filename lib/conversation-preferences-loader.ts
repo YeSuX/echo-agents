@@ -1,8 +1,9 @@
-import { parseFetchErrorBody } from "@/lib/json-parse"
+import feedback from "@/data/beta-feedback.zh-CN.json"
+import { conversationRequestError, ConversationRequestError } from "@/lib/conversation-request-error"
 
 export const AUTH_INITIALIZATION_TIMEOUT_MS = 15_000
 export const PREFERENCES_INITIALIZATION_TIMEOUT_MS = 15_000
-export const AUTH_INITIALIZATION_ERROR = "登录服务暂时无法就绪，请刷新重试。为保护对话记录，暂时无法发送消息。"
+export const AUTH_INITIALIZATION_ERROR = feedback.authUnavailable
 export const PREFERENCES_INITIALIZATION_ERROR = "读取保存设置超时，请重试。当前消息尚未发送。"
 
 export type PreferencesResponse = {
@@ -14,7 +15,11 @@ export type PreferencesResponse = {
 // Share startup across Strict Mode remounts to avoid replacing visitor cookies.
 const bootstraps = new Map<string, Promise<PreferencesResponse>>()
 
-export function loadConversationPreferences(identity: string, signedIn: boolean): Promise<PreferencesResponse> {
+export function loadConversationPreferences(
+  identity: string,
+  signedIn: boolean,
+  refreshSession: () => Promise<string | null>,
+): Promise<PreferencesResponse> {
   const existing = bootstraps.get(identity)
   if (existing) return existing
   const controller = new AbortController()
@@ -26,16 +31,13 @@ export function loadConversationPreferences(identity: string, signedIn: boolean)
     }, PREFERENCES_INITIALIZATION_TIMEOUT_MS)
   })
   const fetchPreferences = async () => {
-    controller.signal.throwIfAborted()
+    if (controller.signal.aborted) throw new Error(PREFERENCES_INITIALIZATION_ERROR)
     const response = await fetch(signedIn ? "/api/me/conversation-preferences" : "/api/visitor-session", {
       method: signedIn ? "GET" : "POST",
       cache: "no-store",
       signal: controller.signal,
     })
-    if (!response.ok) {
-      const body = await response.text()
-      throw new Error(parseFetchErrorBody(body) ?? `Request failed ${response.status}`)
-    }
+    if (!response.ok) throw await conversationRequestError(response)
     const body: unknown = await response.json()
     if (!body || typeof body !== "object" || !("historyEnabled" in body) || typeof body.historyEnabled !== "boolean") {
       throw new Error("保存设置返回异常，请重试。")
@@ -46,13 +48,30 @@ export function loadConversationPreferences(identity: string, signedIn: boolean)
       consentedAt: "consentedAt" in body && typeof body.consentedAt === "number" ? body.consentedAt : null,
     }
   }
-  const operation = Promise.resolve().then(async () => {
-    if (!signedIn && navigator.locks) {
-      return await navigator.locks.request("rayin-visitor-bootstrap", { signal: controller.signal }, fetchPreferences)
+  const loadWithRetry = async () => {
+    try {
+      return await fetchPreferences()
+    } catch (cause) {
+      if (controller.signal.aborted) throw cause
+      if (signedIn && cause instanceof ConversationRequestError && cause.code === "SESSION_REQUIRED") {
+        // Confirm the refreshed session through the same cookie-based request used by chat.
+        if (!await refreshSession().catch(() => null)) throw cause
+      } else if (!(cause instanceof TypeError)) {
+        throw cause
+      }
     }
     return await fetchPreferences()
+  }
+  const operation = Promise.resolve().then(async () => {
+    if (!signedIn && navigator.locks) {
+      return await navigator.locks.request("rayin-visitor-bootstrap", { signal: controller.signal }, loadWithRetry)
+    }
+    return await loadWithRetry()
   })
-  const pending = Promise.race([Promise.resolve(operation), timeout]).finally(() => {
+  const pending = Promise.race([operation, timeout]).catch(cause => {
+    if (cause instanceof TypeError) throw new Error(feedback.networkFailure)
+    throw cause
+  }).finally(() => {
     clearTimeout(timer)
     if (bootstraps.get(identity) === pending) bootstraps.delete(identity)
   })

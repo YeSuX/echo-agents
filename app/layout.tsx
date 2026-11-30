@@ -3,6 +3,7 @@ import { zhCN } from "@clerk/localizations/zh-CN";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import feedback from "@/data/beta-feedback.zh-CN.json";
 import { Providers } from "@/app/providers";
 
 import "./globals.css";
@@ -37,7 +38,16 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ClerkProvider localization={zhCN}>
+        <ClerkProvider localization={{
+          ...zhCN,
+          formFieldInputPlaceholder__username: feedback.usernamePlaceholder,
+          formFieldInputPlaceholder__emailAddress_username: feedback.identifierPlaceholder,
+          unstable__errors: {
+            ...zhCN.unstable__errors,
+            form_identifier_not_found: feedback.identifierNotFound,
+            form_username_invalid_character: feedback.usernameInvalid,
+          },
+        }}>
           <Providers>{children}</Providers>
         </ClerkProvider>
       </body>

@@ -3,6 +3,7 @@
 import { CloudIcon, CloudOffIcon, LoaderCircleIcon } from "lucide-react"
 import { useState } from "react"
 
+import feedback from "@/data/beta-feedback.zh-CN.json"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -46,7 +47,7 @@ export function ConversationSaveControl({
     )
   }
 
-  if (loadError) return <Button variant="outline" size="sm" onClick={onRetry} aria-label="重新加载保存设置">刷新重试</Button>
+  if (loadError) return <Button variant="outline" size="sm" onClick={onRetry} aria-label={feedback.retryPreferences}>刷新重试</Button>
 
   const statusLabel = historyEnabled
     ? (isSignedIn ? "云端同步已开启" : "游客记录已开启")

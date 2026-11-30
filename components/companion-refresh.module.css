@@ -132,7 +132,12 @@
   .toolbar :global(button), .toolbar > :global(a) { padding-left: 8px; padding-right: 8px; }
   .conversationMain { padding: 20px 16px 24px; }
   .initialMain { padding: 10px 24px 24px; }
-  .welcomeAvatar { width: 144px; margin-bottom: 18px; }
+  .conversationScroll { container-type: size; }
+  .welcomeAvatar {
+    width: 144px;
+    width: clamp(48px, calc(100cqh - 136px), 144px);
+    margin-bottom: 12px;
+  }
   .welcome h1 { font-size: 17px; }
   .welcome p { margin-top: 10px; font-size: 11px; }
   .composerArea { padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }

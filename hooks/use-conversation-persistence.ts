@@ -4,19 +4,14 @@ import { useAuth } from "@clerk/nextjs"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { CONVERSATION_PREFERENCE_VERSION } from "@/lib/conversation-preferences"
-import { parseFetchErrorBody } from "@/lib/json-parse"
+import { conversationRequestError } from "@/lib/conversation-request-error"
 import { AUTH_INITIALIZATION_ERROR, AUTH_INITIALIZATION_TIMEOUT_MS, loadConversationPreferences, type PreferencesResponse } from "@/lib/conversation-preferences-loader"
-
-async function responseError(response: Response): Promise<Error> {
-  const body = await response.text()
-  return new Error(parseFetchErrorBody(body) ?? `Request failed ${response.status}`)
-}
 
 export function useConversationPersistence(options: {
   mode: "companion" | "guest"
   guestId?: string
 }) {
-  const { isLoaded: authLoaded, isSignedIn, userId } = useAuth()
+  const { isLoaded: authLoaded, isSignedIn, userId, getToken } = useAuth()
   const identity = userId ?? "visitor"
   const [authTimedOut, setAuthTimedOut] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -42,13 +37,13 @@ export function useConversationPersistence(options: {
   useEffect(() => {
     if (!authLoaded) return
     let cancelled = false
-    void loadConversationPreferences(identity, Boolean(isSignedIn)).then(preferences => {
+    void loadConversationPreferences(identity, Boolean(isSignedIn), () => getToken({ skipCache: true })).then(preferences => {
       if (!cancelled) setState({ identity, preferences, error: null })
     }).catch(cause => {
       if (!cancelled) setState({ identity, preferences: null, error: cause instanceof Error ? cause.message : "无法读取保存设置" })
     })
     return () => { cancelled = true }
-  }, [authLoaded, identity, isSignedIn, loadAttempt])
+  }, [authLoaded, identity, isSignedIn, loadAttempt, getToken])
 
   const updateHistoryEnabled = useCallback(async (enabled: boolean) => {
     const response = await fetch("/api/me/conversation-preferences", {
@@ -56,7 +51,7 @@ export function useConversationPersistence(options: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ historyEnabled: enabled, consentVersion: CONVERSATION_PREFERENCE_VERSION }),
     })
-    if (!response.ok) throw await responseError(response)
+    if (!response.ok) throw await conversationRequestError(response)
     const preferences = await response.json() as PreferencesResponse
     setState({ identity, preferences, error: null })
     // Re-enabling starts a fresh saved context rather than silently resuming a
@@ -75,7 +70,7 @@ export function useConversationPersistence(options: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: options.mode, guestId: options.mode === "guest" ? options.guestId : null }),
       })
-      if (!response.ok) throw await responseError(response)
+      if (!response.ok) throw await conversationRequestError(response)
       const body = await response.json() as { conversation: { id: string } }
       conversationId = body.conversation.id
       conversationRef.current = { identity, id: conversationId }

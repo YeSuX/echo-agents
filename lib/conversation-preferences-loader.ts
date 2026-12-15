@@ -1,5 +1,6 @@
 import feedback from "@/data/beta-feedback.zh-CN.json"
-import { conversationRequestError, ConversationRequestError } from "@/lib/conversation-request-error"
+import { conversationRequestError } from "@/lib/conversation-request-error"
+import { createConversationFetch } from "@/lib/conversation-session"
 
 export const AUTH_INITIALIZATION_TIMEOUT_MS = 15_000
 export const PREFERENCES_INITIALIZATION_TIMEOUT_MS = 15_000
@@ -19,8 +20,11 @@ export function loadConversationPreferences(
   identity: string,
   signedIn: boolean,
   refreshSession: () => Promise<string | null>,
+  resume = false,
 ): Promise<PreferencesResponse> {
-  const existing = bootstraps.get(identity)
+  // A new chat may create a visitor. An existing link must keep its original credential.
+  const bootstrapKey = !signedIn && resume ? "visitor:resume" : identity
+  const existing = bootstraps.get(bootstrapKey)
   if (existing) return existing
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout>
@@ -30,9 +34,10 @@ export function loadConversationPreferences(
       controller.abort()
     }, PREFERENCES_INITIALIZATION_TIMEOUT_MS)
   })
+  const request = signedIn || resume ? createConversationFetch(identity, refreshSession) : fetch
   const fetchPreferences = async () => {
     if (controller.signal.aborted) throw new Error(PREFERENCES_INITIALIZATION_ERROR)
-    const response = await fetch(signedIn ? "/api/me/conversation-preferences" : "/api/visitor-session", {
+    const response = await request(signedIn ? "/api/me/conversation-preferences" : "/api/visitor-session", {
       method: signedIn ? "GET" : "POST",
       cache: "no-store",
       signal: controller.signal,
@@ -52,13 +57,7 @@ export function loadConversationPreferences(
     try {
       return await fetchPreferences()
     } catch (cause) {
-      if (controller.signal.aborted) throw cause
-      if (signedIn && cause instanceof ConversationRequestError && cause.code === "SESSION_REQUIRED") {
-        // Confirm the refreshed session through the same cookie-based request used by chat.
-        if (!await refreshSession().catch(() => null)) throw cause
-      } else if (!(cause instanceof TypeError)) {
-        throw cause
-      }
+      if (controller.signal.aborted || !(cause instanceof TypeError)) throw cause
     }
     return await fetchPreferences()
   }
@@ -73,8 +72,8 @@ export function loadConversationPreferences(
     throw cause
   }).finally(() => {
     clearTimeout(timer)
-    if (bootstraps.get(identity) === pending) bootstraps.delete(identity)
+    if (bootstraps.get(bootstrapKey) === pending) bootstraps.delete(bootstrapKey)
   })
-  bootstraps.set(identity, pending)
+  bootstraps.set(bootstrapKey, pending)
   return pending
 }

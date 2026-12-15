@@ -1,5 +1,6 @@
 import { conversationRequestError } from "@/lib/conversation-request-error"
 import type { DecryptedTurn } from "@/lib/conversation-content"
+import type { ConversationFetch } from "@/lib/conversation-session"
 
 type HistoryPage = {
   conversation: { mode: string; guestId?: string | null }
@@ -10,7 +11,7 @@ type HistoryPage = {
 export async function loadConversationHistory(
   id: string,
   signal: AbortSignal,
-  fetcher: typeof fetch = fetch,
+  fetcher: ConversationFetch = fetch,
 ): Promise<HistoryPage> {
   let offset = 0
   const turns: DecryptedTurn[] = []

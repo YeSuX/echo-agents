@@ -184,6 +184,7 @@ function parseChatRequest(
 
 async function parseSavedChatRequest(
   root: { readonly [k: string]: Json },
+  request: Request,
 ): Promise<ParsedChatRequest | Response | null> {
   const conversationId = root.conversationId
   const clientMessageId = root.clientMessageId
@@ -202,7 +203,7 @@ async function parseSavedChatRequest(
   const cleanContent = content.trim()
   if (!cleanContent || cleanContent.length > MAX_CHAT_MESSAGE_CHARS) return null
 
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) {
     return jsonErrorResponse("Conversation session is unavailable; reload the page", 401, { code: "SESSION_REQUIRED" })
   }
@@ -514,7 +515,7 @@ export async function POST(req: NextRequest) {
     }
     const parsedOrResponse =
       j.persistence === "saved"
-        ? await parseSavedChatRequest(j)
+        ? await parseSavedChatRequest(j, req)
         : parseChatRequest(j)
     if (parsedOrResponse instanceof Response) return parsedOrResponse
     const parsed = parsedOrResponse

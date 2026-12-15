@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db/d1"
 export async function DELETE(request: Request) {
   const originError = checkConversationOrigin(request)
   if (originError) return originError
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const deleted = await new ConversationRepository(getDb()).deleteAllConversations(

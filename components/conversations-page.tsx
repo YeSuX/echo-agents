@@ -5,11 +5,14 @@ import { VisitorHistoryClaim } from "@/components/visitor-history-claim"
 
 import Link from "next/link"
 import { ArrowLeftIcon, LoaderCircleIcon, Trash2Icon } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { AuthControls } from "@/components/auth-controls"
 import { Button } from "@/components/ui/button"
 import { GUESTS } from "@/data/guests"
+import { createConversationFetch } from "@/lib/conversation-session"
+import { conversationRequestError, ConversationRequestError } from "@/lib/conversation-request-error"
+import { AUTH_INITIALIZATION_TIMEOUT_MS } from "@/lib/conversation-preferences-loader"
 
 type Conversation = {
   id: string
@@ -40,6 +43,9 @@ export function ConversationsPage() {
 }
 
 function ConversationHistoryContent() {
+  const { isLoaded, userId, getToken } = useAuth()
+  const fetchConversation = useMemo(() =>
+    createConversationFetch(userId ?? "visitor", () => getToken({ skipCache: true })), [userId, getToken])
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -48,27 +54,35 @@ function ConversationHistoryContent() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch("/api/conversations", { cache: "no-store" })
-      if (!response.ok) throw new Error("无法读取对话记录")
+      const response = await fetchConversation("/api/conversations", { cache: "no-store" })
+      if (!response.ok) throw await conversationRequestError(response)
       const body = (await response.json()) as {
         conversations: Conversation[]
       }
       setConversations(body.conversations)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "读取失败")
+      setError(cause instanceof ConversationRequestError ? cause.message : "无法读取对话记录，请重试。")
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [fetchConversation])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (isLoaded) {
+      void load()
+      return
+    }
+    const timer = setTimeout(() => {
+      setLoading(false)
+      setError("尚未连接到登录服务，请检查网络后重试。")
+    }, AUTH_INITIALIZATION_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [isLoaded, load])
 
   const removeConversation = async (id: string) => {
     if (!window.confirm("删除后无法从活动数据库恢复，确认删除这段对话？")) return
-    const response = await fetch(`/api/conversations/${id}`, { method: "DELETE" })
-    if (!response.ok) {
+    const response = await fetchConversation(`/api/conversations/${id}`, { method: "DELETE" }).catch(() => null)
+    if (!response?.ok) {
       setError("删除失败，请重试")
       return
     }
@@ -77,8 +91,8 @@ function ConversationHistoryContent() {
 
   const removeAll = async () => {
     if (!window.confirm("确认删除全部云端对话？此操作不会关闭未来保存。")) return
-    const response = await fetch("/api/me/conversations", { method: "DELETE" })
-    if (!response.ok) {
+    const response = await fetchConversation("/api/me/conversations", { method: "DELETE" }).catch(() => null)
+    if (!response?.ok) {
       setError("清空失败，请重试")
       return
     }
@@ -118,8 +132,9 @@ function ConversationHistoryContent() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {error}
+            <button type="button" className="ml-2 underline" onClick={() => isLoaded ? void load() : window.location.reload()}>重新读取对话</button>
           </div>
         )}
 
@@ -128,7 +143,7 @@ function ConversationHistoryContent() {
             <LoaderCircleIcon className="size-4 animate-spin" />
             正在读取记录…
           </div>
-        ) : conversations.length === 0 ? (
+        ) : error && conversations.length === 0 ? null : conversations.length === 0 ? (
           <div className="rounded-2xl border bg-background p-8 text-center">
             <p className="font-medium">还没有云端对话</p>
             <p className="mt-2 text-sm text-muted-foreground">

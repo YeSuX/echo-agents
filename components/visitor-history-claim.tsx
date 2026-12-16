@@ -6,9 +6,11 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { conversationRequestError } from "@/lib/conversation-request-error"
+import { createConversationFetch } from "@/lib/conversation-session"
 
 export function VisitorHistoryClaim({ blocked = false, onClaimed }: { blocked?: boolean; onClaimed?(): void }) {
-  const { userId } = useAuth()
+  const { userId, sessionId, getToken, signOut } = useAuth()
   const [visitorId, setVisitorId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -31,14 +33,17 @@ export function VisitorHistoryClaim({ blocked = false, onClaimed }: { blocked?: 
   if (!visitorId) return error ? <span role="status" className="text-xs text-destructive">{error}</span> : null
 
   async function claim() {
+    if (!userId || !visitorId || saving || blocked) return
     setSaving(true)
     setError(null)
     try {
-      const response = await fetch("/api/visitor-session/claim", {
+      const fetchConversation = createConversationFetch(userId, () => getToken({ skipCache: true }))
+      const response = await fetchConversation("/api/visitor-session/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ visitorId, confirmed: true }),
       })
+      if (response.status === 401) throw await conversationRequestError(response)
       if (!response.ok) throw new Error(response.status === 409
         ? "游客会话已变化或仍在生成，请停止生成并刷新后重试。"
         : "关联失败，游客记录尚未转移，请稍后重试。")
@@ -46,8 +51,26 @@ export function VisitorHistoryClaim({ blocked = false, onClaimed }: { blocked?: 
       setOpen(false)
       onClaimed?.()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "关联失败")
+      setError(cause instanceof TypeError ? "未能确认关联结果，请重新加载页面查看。" : cause instanceof Error ? cause.message : "关联失败")
     } finally { setSaving(false) }
+  }
+
+  async function returnToVisitor() {
+    if (!sessionId || saving || blocked) return
+    setSaving(true)
+    setError(null)
+    try {
+      // Only sign out on an explicit action. The original HttpOnly visitor
+      // cookie is still required when the page reopens.
+      const target = new URL(window.location.pathname, window.location.origin)
+      const conversation = new URL(window.location.href).searchParams.get("conversation")
+      if (conversation) target.searchParams.set("conversation", conversation)
+      await signOut({ sessionId, redirectUrl: target.href })
+    } catch {
+      setError("暂时无法退出账号，请稍后重试。")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return <Dialog open={open} onOpenChange={setOpen}>
@@ -62,6 +85,11 @@ export function VisitorHistoryClaim({ blocked = false, onClaimed }: { blocked?: 
         <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>暂不关联</Button>
         <Button onClick={() => void claim()} disabled={saving || blocked}>确认关联</Button>
       </DialogFooter>
+      {sessionId && (
+        <button type="button" className="text-sm underline" disabled={saving || blocked} onClick={() => void returnToVisitor()}>
+          退出当前账号，返回游客模式
+        </button>
+      )}
       <Link href="/conversations" className="text-sm underline">查看当前账号的对话记录</Link>
     </DialogContent>
   </Dialog>

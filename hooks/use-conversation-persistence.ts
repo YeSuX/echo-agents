@@ -1,7 +1,7 @@
 "use client"
 
 import { useAuth } from "@clerk/nextjs"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { CONVERSATION_PREFERENCE_VERSION } from "@/lib/conversation-preferences"
 import { conversationRequestError } from "@/lib/conversation-request-error"
@@ -25,7 +25,8 @@ export function useConversationPersistence(options: {
     preferences: PreferencesResponse | null
     error: string | null
   } | null>(null)
-  const conversationRef = useRef<{ identity: string; id: string } | null>(null)
+  const [conversation, setConversation] = useState<{ identity: string; id: string } | null>(null)
+  const activeId = conversation?.identity === identity ? conversation.id : null
   const preferences = state?.identity === identity ? state.preferences : null
   const error = !authLoaded && authTimedOut
     ? AUTH_INITIALIZATION_ERROR
@@ -61,14 +62,14 @@ export function useConversationPersistence(options: {
     setState({ identity, preferences, error: null })
     // Re-enabling starts a fresh saved context rather than silently resuming a
     // conversation whose temporary messages were never uploaded.
-    conversationRef.current = null
+    setConversation(null)
   }, [identity, fetchConversation])
 
   const savedRequest = useCallback(async (content: string, signal: AbortSignal): Promise<Record<string, unknown> | null> => {
     if (isLoading) throw new Error("保存设置仍在加载，请稍后重试")
     if (error) throw new Error(error)
     if (!historyEnabled) return null
-    let conversationId = conversationRef.current?.identity === identity ? conversationRef.current.id : null
+    let conversationId = activeId
     if (!conversationId) {
       const response = await fetchConversation("/api/conversations", {
         method: "POST",
@@ -79,13 +80,13 @@ export function useConversationPersistence(options: {
       if (!response.ok) throw await conversationRequestError(response)
       const body = await response.json() as { conversation: { id: string } }
       conversationId = body.conversation.id
-      conversationRef.current = { identity, id: conversationId }
+      setConversation({ identity, id: conversationId })
     }
     return { persistence: "saved", conversationId, clientMessageId: crypto.randomUUID(), content }
-  }, [isLoading, error, historyEnabled, options.mode, options.guestId, identity, fetchConversation])
+  }, [isLoading, error, historyEnabled, options.mode, options.guestId, identity, activeId, fetchConversation])
 
   const resumeConversation = useCallback((conversationId: string) => {
-    conversationRef.current = { identity, id: conversationId }
+    setConversation({ identity, id: conversationId })
   }, [identity])
 
   const retryPreferences = useCallback(() => {
@@ -97,7 +98,15 @@ export function useConversationPersistence(options: {
     setLoadAttempt(attempt => attempt + 1)
   }, [authLoaded])
 
+  // The conversation component remounts after sign-in. Only carry the same
+  // opaque ID used by history links, never a visitor credential or message.
+  const chatPath = options.mode === "guest" ? `/guests/${encodeURIComponent(options.guestId!)}` : "/support"
+  const signInRedirectUrl = activeId && historyEnabled
+    ? `${chatPath}?conversation=${encodeURIComponent(activeId)}`
+    : undefined
+
   return {
+    signInRedirectUrl,
     fetchConversation,
     retryPreferences,
     authLoaded,

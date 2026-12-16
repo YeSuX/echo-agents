@@ -2,7 +2,7 @@ import { checkConversationOrigin } from "@/lib/auth/conversation-origin"
 import { z } from "zod"
 
 import { apiError, PRIVATE_JSON_HEADERS } from "@/lib/api-response"
-import { conversationOwnerId } from "@/lib/auth/conversation-owner"
+import { conversationOwnerId, currentVisitor } from "@/lib/auth/conversation-owner"
 import { conversationKeyringFromEnv } from "@/lib/crypto/conversation-codec"
 import { ConversationRepository } from "@/lib/db/conversation-repository"
 import { getDb } from "@/lib/db/d1"
@@ -23,6 +23,12 @@ export async function GET(request: Request, context: RouteContext) {
   const repository = new ConversationRepository(getDb())
   const conversation = await repository.getConversation(userId, id)
   if (!conversation) {
+    // A returning visitor has signed in but hasn't approved the transfer yet.
+    // Confirm both identities without returning any visitor messages.
+    const visitor = await currentVisitor()
+    if (visitor && visitor.id !== userId && await repository.getConversation(visitor.id, id)) {
+      return apiError("VISITOR_CLAIM_REQUIRED", "Link visitor history to resume this conversation", 409)
+    }
     return apiError("CONVERSATION_NOT_FOUND", "Conversation not found", 404)
   }
   const offset = Number(new URL(request.url).searchParams.get("offset") ?? "0")

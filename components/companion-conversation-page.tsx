@@ -372,7 +372,7 @@ function CompanionConversationContent({
             onDisable={persistence.disableHistory}
           />
           {allowClientDeepSeekKey && <DeepSeekConfigTrigger />}
-          <AuthControls compact />
+          <AuthControls compact signInRedirectUrl={persistence.signInRedirectUrl} busy={isSending} />
           <Button variant="ghost" size="sm" asChild>
             <Link
               href="/support/end"

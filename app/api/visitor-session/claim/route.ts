@@ -6,6 +6,7 @@ import { authenticatedUserId } from "@/lib/auth/require-user"
 import { currentVisitor } from "@/lib/auth/conversation-owner"
 import { checkConversationOrigin } from "@/lib/auth/conversation-origin"
 import { VISITOR_COOKIE_NAME } from "@/lib/auth/visitor-token"
+import { CONVERSATION_OWNER_HEADER } from "@/lib/conversation-session"
 import { ConversationRepository } from "@/lib/db/conversation-repository"
 import { getDb } from "@/lib/db/d1"
 
@@ -15,7 +16,10 @@ export async function POST(request: Request) {
   const originError = checkConversationOrigin(request)
   if (originError) return originError
   const accountId = await authenticatedUserId()
-  if (!accountId) return apiError("AUTH_REQUIRED", "Sign in required", 401)
+  const expected = request.headers.get(CONVERSATION_OWNER_HEADER)
+  if (!accountId || (expected && expected !== accountId)) {
+    return apiError("SESSION_REQUIRED", "Sign in with the selected account", 401)
+  }
   const body = claimSchema.safeParse(await request.json().catch(() => null))
   if (!body.success) return apiError("CONFIRMATION_REQUIRED", "Explicit confirmation is required", 400)
   const visitor = await currentVisitor()

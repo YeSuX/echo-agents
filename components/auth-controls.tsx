@@ -11,15 +11,19 @@ import { HistoryIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-export function AuthControls({ compact = false }: { compact?: boolean }) {
+export function AuthControls({ compact = false, signInRedirectUrl, busy = false }: {
+  compact?: boolean
+  signInRedirectUrl?: string
+  busy?: boolean
+}) {
   return (
     <div className="flex items-center gap-1.5">
       <Show when="signed-out">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/conversations" aria-label="本浏览器的游客对话记录"><HistoryIcon className="size-4" /></Link>
         </Button>
-        <SignInButton mode="modal">
-          <Button variant="ghost" size="sm">
+        <SignInButton mode="modal" forceRedirectUrl={signInRedirectUrl} signUpForceRedirectUrl={signInRedirectUrl}>
+          <Button variant="ghost" size="sm" disabled={busy}>
             登录
           </Button>
         </SignInButton>

@@ -334,7 +334,7 @@ function ConversationContent({
           onEnable={persistence.enableHistory}
           onDisable={persistence.disableHistory}
         />
-        <AuthControls compact />
+        <AuthControls compact signInRedirectUrl={persistence.signInRedirectUrl} busy={isSending} />
         <SupportResourcesDropdown />
       </header>
 

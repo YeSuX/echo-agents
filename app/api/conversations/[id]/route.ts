@@ -16,7 +16,7 @@ const updateSchema = z.object({
 })
 
 export async function GET(request: Request, context: RouteContext) {
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const { id } = await context.params
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   const originError = checkConversationOrigin(request)
   if (originError) return originError
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const parsed = updateSchema.safeParse(await request.json().catch(() => null))
@@ -67,7 +67,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   const originError = checkConversationOrigin(request)
   if (originError) return originError
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const { id } = await context.params

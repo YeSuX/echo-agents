@@ -6,6 +6,7 @@ import { currentVisitor } from "@/lib/auth/conversation-owner"
 import { checkConversationOrigin } from "@/lib/auth/conversation-origin"
 import { createVisitorToken, hashVisitorToken, VISITOR_COOKIE_NAME, VISITOR_SESSION_MAX_AGE_SECONDS } from "@/lib/auth/visitor-token"
 import { ConversationRepository } from "@/lib/db/conversation-repository"
+import { CONVERSATION_OWNER_HEADER } from "@/lib/conversation-session"
 import { getDb } from "@/lib/db/d1"
 import { checkRateLimit } from "@/lib/safety/rate-limit"
 import { rateLimitResponse } from "@/lib/safety/sse-response"
@@ -34,6 +35,9 @@ export async function POST(request: Request) {
   const expiresAt = Date.now() + VISITOR_SESSION_MAX_AGE_SECONDS * 1000
   let token = existingToken
   if (visitor && !await repository.refreshVisitor(visitor.id, expiresAt)) visitor = null
+  if (!visitor && request.headers.get(CONVERSATION_OWNER_HEADER) === "visitor") {
+    return apiError("SESSION_REQUIRED", "Existing visitor session required", 401)
+  }
   if (!visitor) {
     token = createVisitorToken()
     const newHash = await hashVisitorToken(token)

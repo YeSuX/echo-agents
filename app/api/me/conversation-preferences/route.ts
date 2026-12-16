@@ -12,8 +12,8 @@ const preferenceSchema = z.object({
   consentVersion: z.string().nullable().optional(),
 })
 
-export async function GET() {
-  const userId = await conversationOwnerId()
+export async function GET(request: Request) {
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const preferences = await new ConversationRepository(
@@ -25,7 +25,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   const originError = checkConversationOrigin(request)
   if (originError) return originError
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const parsed = preferenceSchema.safeParse(await request.json().catch(() => null))

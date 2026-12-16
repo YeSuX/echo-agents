@@ -4,6 +4,7 @@ import { z } from "zod"
 import { GUESTS } from "@/data/guests"
 import { apiError, PRIVATE_JSON_HEADERS } from "@/lib/api-response"
 import { conversationOwnerId } from "@/lib/auth/conversation-owner"
+import { CONVERSATION_OWNER_HEADER } from "@/lib/conversation-session"
 import { ConversationRepository } from "@/lib/db/conversation-repository"
 import { getDb } from "@/lib/db/d1"
 import { toPublicConversation } from "@/lib/public-conversation"
@@ -13,8 +14,14 @@ const createSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("guest"), guestId: z.string().min(1).max(100) }),
 ])
 
-export async function GET() {
-  const userId = await conversationOwnerId()
+export function GET(): Promise<Response>
+export function GET(request: Request): Promise<Response>
+export async function GET(request?: Request) {
+  const userId = await conversationOwnerId(request)
+  const expected = request?.headers.get(CONVERSATION_OWNER_HEADER)
+  if (!userId && expected && expected !== "visitor") {
+    return apiError("SESSION_REQUIRED", "Account session required", 401)
+  }
   if (!userId) return Response.json({ conversations: [] }, { headers: PRIVATE_JSON_HEADERS })
 
   const conversations = await new ConversationRepository(getDb()).listConversations(
@@ -29,7 +36,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const originError = checkConversationOrigin(request)
   if (originError) return originError
-  const userId = await conversationOwnerId()
+  const userId = await conversationOwnerId(request)
   if (!userId) return apiError("SESSION_REQUIRED", "Conversation session is unavailable; reload the page", 401)
 
   const parsed = createSchema.safeParse(await request.json().catch(() => null))

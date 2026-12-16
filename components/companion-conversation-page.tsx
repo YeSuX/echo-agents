@@ -97,9 +97,10 @@ function CompanionConversationContent({
 }) {
   const { allowClientDeepSeekKey, deepseekRequestFields } = useDeepSeekConfig()
   const persistence = useConversationPersistence({
+    initialConversationId,
     mode: "companion",
   })
-  const { isLoading: preferencesLoading, resumeConversation } = persistence
+  const { isLoading: preferencesLoading, resumeConversation, fetchConversation } = persistence
   const [conversationMissing, setConversationMissing] = useState(false)
   const persistenceUnavailable = preferencesLoading || Boolean(persistence.error)
   const [loadedHistoryId, setLoadedHistoryId] = useState<string | undefined>(undefined)
@@ -139,12 +140,15 @@ function CompanionConversationContent({
   }, [messages, streamingContent])
 
   useEffect(() => {
-    if (!initialConversationId || persistenceUnavailable) return
+    if (!initialConversationId || persistenceUnavailable || !historyLoading) return
     let cancelled = false
     const historyAbort = new AbortController()
-    void loadConversationHistory(initialConversationId, historyAbort.signal)
+    void loadConversationHistory(initialConversationId, historyAbort.signal, fetchConversation)
       .then((body) => {
-        if (cancelled || body.conversation.mode !== "companion") return
+        if (cancelled) return
+        if (body.conversation.mode !== "companion") {
+          throw new ConversationRequestError("CONVERSATION_NOT_FOUND", feedback.conversationUnavailable)
+        }
         resumeConversation(initialConversationId)
         const restored: ConversationMessage[] = [
           { id: "opening", role: "agent", content: COMPANION_OPENING },
@@ -177,14 +181,14 @@ function CompanionConversationContent({
       .catch((cause) => {
         if (!cancelled) {
           setConversationMissing(cause instanceof ConversationRequestError && cause.code === "CONVERSATION_NOT_FOUND")
-          setError(cause instanceof Error ? cause.message : "读取对话失败")
+          setError(cause instanceof TypeError ? feedback.networkFailure : cause instanceof Error ? cause.message : "读取对话失败")
         }
       })
     return () => {
       cancelled = true
       historyAbort.abort()
     }
-  }, [initialConversationId, persistenceUnavailable, resumeConversation])
+  }, [initialConversationId, historyLoading, persistenceUnavailable, resumeConversation, fetchConversation])
 
   const sendMessage = useCallback(
     async (rawText: string) => {
@@ -211,13 +215,14 @@ function CompanionConversationContent({
       let fullContent = ""
 
       try {
-        const savedBody = await persistence.savedRequest(text)
+        const savedBody = await persistence.savedRequest(text, signal)
         const requestBody = savedBody ?? {
           persistence: "ephemeral",
           mode: "companion",
           messages: toChatApiMessages(nextMessages),
         }
-        const res = await fetch("/api/chat", {
+        const send = savedBody ? fetchConversation : fetch
+        const res = await send("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...requestBody, ...deepseekRequestFields }),
@@ -265,6 +270,12 @@ function CompanionConversationContent({
           ])
           return
         }
+        if (e instanceof ConversationRequestError && e.code === "SESSION_REQUIRED") {
+          setMessages(prev => prev.filter(message => message !== userMsg))
+          setInput(current => current || text)
+          setError(feedback.sessionSendFailed)
+          return
+        }
         if (e instanceof ConversationRequestError && e.code === "CONVERSATION_NOT_FOUND") {
           setConversationMissing(true)
           setError(e.message)
@@ -285,7 +296,7 @@ function CompanionConversationContent({
         abortRef.current = null
       }
     },
-    [isSending, composerBlocked, messages, deepseekRequestFields, persistence],
+    [isSending, composerBlocked, messages, deepseekRequestFields, persistence, fetchConversation],
   )
 
   const handleSend = useCallback(() => {
@@ -373,13 +384,19 @@ function CompanionConversationContent({
         </div>
       </header>
 
-      {historyLoading && !conversationMissing && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">Loading the complete conversation history…</p>}
+      {historyLoading && !error && !persistenceUnavailable && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">正在读取对话记录…</p>}
       {(error || persistence.error) && (
         <div
           className="shrink-0 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive"
           role="alert"
         >
           {error || persistence.error}
+          {historyLoading && error && !conversationMissing && (
+            <button type="button" className="ml-2 underline" onClick={() => {
+              setError(null)
+              persistence.retryPreferences()
+            }}>重新读取对话</button>
+          )}
           {conversationMissing && (
             <a className="ml-2 underline" href="/support" target="_blank" rel="noopener noreferrer">{feedback.newConversation}</a>
           )}

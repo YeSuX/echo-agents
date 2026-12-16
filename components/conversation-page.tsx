@@ -77,10 +77,11 @@ function ConversationContent({
 }: ConversationPageProps) {
   const { deepseekRequestFields } = useDeepSeekConfig()
   const persistence = useConversationPersistence({
+    initialConversationId,
     mode: "guest",
     guestId,
   })
-  const { isLoading: preferencesLoading, resumeConversation } = persistence
+  const { isLoading: preferencesLoading, resumeConversation, fetchConversation } = persistence
   const [conversationMissing, setConversationMissing] = useState(false)
   const persistenceUnavailable = preferencesLoading || Boolean(persistence.error)
   const [loadedHistoryId, setLoadedHistoryId] = useState<string | undefined>(undefined)
@@ -126,17 +127,14 @@ function ConversationContent({
   }, [messages, streamingContent])
 
   useEffect(() => {
-    if (!initialConversationId || persistenceUnavailable) return
+    if (!initialConversationId || persistenceUnavailable || !historyLoading) return
     let cancelled = false
     const historyAbort = new AbortController()
-    void loadConversationHistory(initialConversationId, historyAbort.signal)
+    void loadConversationHistory(initialConversationId, historyAbort.signal, fetchConversation)
       .then((body) => {
-        if (
-          cancelled ||
-          body.conversation.mode !== "guest" ||
-          body.conversation.guestId !== guestId
-        ) {
-          return
+        if (cancelled) return
+        if (body.conversation.mode !== "guest" || body.conversation.guestId !== guestId) {
+          throw new ConversationRequestError("CONVERSATION_NOT_FOUND", feedback.conversationUnavailable)
         }
         resumeConversation(initialConversationId)
         const restored: ConversationMessage[] = [
@@ -169,14 +167,14 @@ function ConversationContent({
       .catch((cause) => {
         if (!cancelled) {
           setConversationMissing(cause instanceof ConversationRequestError && cause.code === "CONVERSATION_NOT_FOUND")
-          setError(cause instanceof Error ? cause.message : "读取对话失败")
+          setError(cause instanceof TypeError ? feedback.networkFailure : cause instanceof Error ? cause.message : "读取对话失败")
         }
       })
     return () => {
       cancelled = true
       historyAbort.abort()
     }
-  }, [guestId, initialConversationId, persistenceUnavailable, resumeConversation])
+  }, [guestId, initialConversationId, historyLoading, persistenceUnavailable, resumeConversation, fetchConversation])
 
   const handleSend = useCallback(async () => {
     const text = input.trim()
@@ -203,13 +201,14 @@ function ConversationContent({
     let fullContent = ""
 
     try {
-      const savedBody = await persistence.savedRequest(text)
+      const savedBody = await persistence.savedRequest(text, signal)
       const requestBody = savedBody ?? {
         persistence: "ephemeral",
         guestId,
         messages: toChatApiMessages(nextMessages),
       }
-      const res = await fetch("/api/chat", {
+      const send = savedBody ? fetchConversation : fetch
+      const res = await send("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...requestBody, ...deepseekRequestFields }),
@@ -257,6 +256,12 @@ function ConversationContent({
         ])
         return
       }
+      if (e instanceof ConversationRequestError && e.code === "SESSION_REQUIRED") {
+        setMessages(prev => prev.filter(message => message !== userMsg))
+        setInput(current => current || text)
+        setError(feedback.sessionSendFailed)
+        return
+      }
       if (e instanceof ConversationRequestError && e.code === "CONVERSATION_NOT_FOUND") {
         setConversationMissing(true)
         setError(e.message)
@@ -276,7 +281,7 @@ function ConversationContent({
       setIsSending(false)
       abortRef.current = null
     }
-  }, [guestId, input, isSending, composerBlocked, messages, deepseekRequestFields, persistence])
+  }, [guestId, input, isSending, composerBlocked, messages, deepseekRequestFields, persistence, fetchConversation])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -333,13 +338,19 @@ function ConversationContent({
         <SupportResourcesDropdown />
       </header>
 
-      {historyLoading && !conversationMissing && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">Loading the complete conversation history…</p>}
+      {historyLoading && !error && !persistenceUnavailable && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">正在读取对话记录…</p>}
       {(error || persistence.error) && (
         <div
           className="shrink-0 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-sm text-destructive"
           role="alert"
         >
           {error || persistence.error}
+          {historyLoading && error && !conversationMissing && (
+            <button type="button" className="ml-2 underline" onClick={() => {
+              setError(null)
+              persistence.retryPreferences()
+            }}>重新读取对话</button>
+          )}
           {conversationMissing && (
             <a className="ml-2 underline" href={`/guests/${encodeURIComponent(guestId)}`} target="_blank" rel="noopener noreferrer">{feedback.newConversation}</a>
           )}

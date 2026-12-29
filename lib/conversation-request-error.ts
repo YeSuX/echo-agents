@@ -7,11 +7,15 @@ export class ConversationRequestError extends Error {
   }
 }
 
+export function isAccountVerificationFailure(response: Response) {
+  return response.status === 401 && response.headers.get("x-clerk-auth-reason") === "jwk-kid-mismatch"
+}
+
 export async function conversationRequestError(response: Response): Promise<ConversationRequestError> {
   const body = parseJson(await response.text())
   const code = isJsonRecord(body) && typeof body.code === "string" ? body.code : null
   const message = isJsonRecord(body) && typeof body.error === "string" ? body.error : null
-  if (response.status === 401 && response.headers.get("x-clerk-auth-reason") === "jwk-kid-mismatch") {
+  if (isAccountVerificationFailure(response)) {
     return new ConversationRequestError(code, feedback.accountVerificationUnavailable)
   }
   if (code === "VISITOR_CLAIM_REQUIRED") return new ConversationRequestError(code, feedback.visitorClaimRequired)

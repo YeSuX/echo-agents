@@ -1,6 +1,7 @@
 // Source: the organization introduction supplied for the public-test feedback.
 export const ORGANIZATION = {
   name: "如荧RAYIN",
+  supportWechat: "rayinhelp",
   supportEmail: "rayinsupport@proton.me",
   introduction: "如荧是一家专注于影像性暴力公共倡导和受害者支持的非营利团体。我们持续关注中国影像性暴力事件与全球治理进展，特别是生成式 AI 深伪性剥削现象。",
   advocacy: "我们通过独立调查、学术研究与立法倡议，推动互联网平台承担责任，让更多受害者的处境被看见。",

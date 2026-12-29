@@ -55,7 +55,7 @@ import {
   toChatApiMessages,
 } from "@/lib/chat-context"
 import { loadConversationHistory } from "@/lib/conversation-history"
-import { conversationToStoryDraft, createStoryDraft, writeStoryDraft } from "@/lib/story-contribution"
+import { EmergencyExit } from "@/components/emergency-exit"
 import { useConversationPersistence } from "@/hooks/use-conversation-persistence"
 import styles from "@/components/companion-refresh.module.css"
 
@@ -110,28 +110,13 @@ function CompanionConversationContent({
   const [messages, setMessages] = useState<ConversationMessage[]>([
     { id: "opening", role: "agent", content: COMPANION_OPENING },
   ])
-  const messagesRef = useRef(messages)
-  messagesRef.current = messages
-  const [selfHelpItems, setSelfHelpItems] = useState<SelfHelpPanelItem[]>([])
+  const [selfHelpItems, setSelfHelpItems] = useState<SelfHelpPanelItem[]>(() => deriveSelfHelpFromConversation(""))
   const [isSending, setIsSending] = useState(false)
   const [streamingContent, setStreamingContent] = useState("")
   const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  const prepareStoryDraft = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (isSending || historyLoading) {
-      event.preventDefault()
-      setError("Please wait for history to load and stop generation or wait for the reply before sharing.")
-      return
-    }
-    try {
-      writeStoryDraft(sessionStorage, createStoryDraft(conversationToStoryDraft(messagesRef.current)))
-    } catch {
-      event.preventDefault()
-      setError("The browser could not retain your draft. Copy the conversation before leaving.")
-    }
-  }
   const hasConversation = messages.length > 1 || isSending
 
   useEffect(() => {
@@ -337,11 +322,14 @@ function CompanionConversationContent({
             <span className={styles.brandTitle}>如荧RAYIN<span>反对影像性暴力</span></span>
             <span className={styles.brandSubtitle}>{COMPANION_AGENT_LABEL}小荧</span>
           </Link>
-          <Button variant="ghost" size="icon" className={styles.backButton} asChild>
-            <Link href="/" aria-label="返回首页">
-              <ArrowLeftIcon className="size-4" />
-            </Link>
-          </Button>
+          <div className="flex items-center gap-1">
+            <EmergencyExit />
+            <Button variant="ghost" size="icon" className={styles.backButton} asChild>
+              <Link href="/" aria-label="返回首页">
+                <ArrowLeftIcon className="size-4" />
+              </Link>
+            </Button>
+          </div>
         </div>
         <div className={styles.toolbar} aria-label="对话管理">
           <Sheet>
@@ -373,14 +361,6 @@ function CompanionConversationContent({
           />
           {allowClientDeepSeekKey && <DeepSeekConfigTrigger />}
           <AuthControls compact signInRedirectUrl={persistence.signInRedirectUrl} busy={isSending} />
-          <Button variant="ghost" size="sm" asChild>
-            <Link
-              href="/support/end"
-              onClick={prepareStoryDraft}
-            >
-              结束对话
-            </Link>
-          </Button>
         </div>
       </header>
 

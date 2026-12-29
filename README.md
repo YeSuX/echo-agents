@@ -111,7 +111,8 @@ static-assets cache.
 | `/about` | 关于我们与联络方式 |
 | `/assistance` | 影像性暴力科普、案例与个案援助 |
 | `/support` | 同伴对话 |
-| `/support/end` | 结束页与可选匿名分享 |
+| `/resources` | 综合支持资源地图，专项服务见首页 `/#support` |
+| `/support/end` / `/guests/leave` | 旧链接保留返回和支持资源入口，聊天不再生成投稿草稿 |
 | `/guests` / `/guests/[id]` | AI 主题对话体验，尚未接入授权的完整故事 |
 | `/learn` / `/stories` | 科普与案例 |
 | `/privacy` | 隐私与对话存储说明 |

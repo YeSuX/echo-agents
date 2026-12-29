@@ -1,3 +1,4 @@
+import { EmergencyExit } from "@/components/emergency-exit"
 import Link from "next/link"
 import { ArrowUpRightIcon, DownloadIcon, FileTextIcon } from "lucide-react"
 
@@ -20,6 +21,7 @@ export function SelfHelpSidebar({
   return (
     <div className={cn(styles.selfHelp, className)}>
       <nav className={styles.resourceNav} aria-label="支持与隐私">
+        <span className="mr-auto lg:hidden"><EmergencyExit /></span>
         <SupportResourcesDropdown />
         <Link href="/privacy">隐私与数据 <ArrowUpRightIcon className="size-3" /></Link>
       </nav>
@@ -40,7 +42,7 @@ export function SelfHelpSidebar({
               <div className={styles.resourceCard}>
                 <span className={styles.fileIcon} aria-hidden="true">
                   <FileTextIcon strokeWidth={1.1} />
-                  <span>{item.href.endsWith(".html") ? "HTML" : "MD"}</span>
+                  <span>{item.href === "/resources" || item.href.endsWith(".html") ? "HTML" : "MD"}</span>
                 </span>
                 <div className={styles.resourceInfo}>
                   <a href={item.href} target="_blank" rel="noopener noreferrer" className={styles.resourceTitle}>
@@ -51,7 +53,7 @@ export function SelfHelpSidebar({
                     <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`阅读${item.title}`}>
                       阅读指南 <ArrowUpRightIcon className="size-3" />
                     </a>
-                    <a href={item.href} download aria-label={`下载${item.title}`}>
+                    <a href={item.id === "legal-directory" ? "/self-help/legal-directory.md" : item.href} download aria-label={`下载${item.title}`}>
                       <DownloadIcon className="size-3" /> 保存
                     </a>
                   </div>

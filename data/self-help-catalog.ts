@@ -1,3 +1,5 @@
+import copy from "./support.zh-CN.json"
+
 export type SelfHelpCatalogEntry = {
   id: string
   title: string
@@ -7,6 +9,13 @@ export type SelfHelpCatalogEntry = {
 }
 
 export const SELF_HELP_CATALOG: readonly SelfHelpCatalogEntry[] = [
+  {
+    id: "legal-directory",
+    title: copy.map,
+    description: copy.description,
+    href: "/resources",
+    triggers: [],
+  },
   {
     id: "takedown-letter",
     title: "下架函模板",
@@ -20,14 +29,6 @@ export const SELF_HELP_CATALOG: readonly SelfHelpCatalogEntry[] = [
     description: "从确认事实、收集证据到报警、起诉的完整流程概览。",
     href: "/self-help/rights-sop.md",
     triggers: ["维权", "报案", "律师", "怎么走", "流程", "步骤"],
-  },
-  {
-    id: "legal-directory",
-    title: "法律与心理支持资源",
-    description:
-      "千千律师事务所、橙律师、源众、彩虹暴力终结所、为平、红枫等机构联系方式。",
-    href: "/self-help/legal-directory.md",
-    triggers: ["法援", "法律援助", "律师", "免费", "热线", "心理", "咨询"],
   },
   {
     id: "evidence-guide",

@@ -1,48 +1,30 @@
-export type SupportResource = {
-  label: string
-  href: string
-  type: "phone" | "link"
-  description?: string
+import copy from "./support.zh-CN.json"
+import { ORGANIZATION } from "./organization"
+
+export const SUPPORT_RESOURCES = copy.contacts.map(contact => ({
+  ...contact,
+  href: contact.phone ? `tel:${contact.phone}` : `mailto:${contact.email}`,
+}))
+
+function requiredPhone(id: string) {
+  const contact = SUPPORT_RESOURCES.find(item => item.id === id)
+  if (!contact?.phone) throw new Error(`Missing phone for ${id}`)
+  return { ...contact, phone: contact.phone }
 }
 
-export const SUPPORT_RESOURCES: readonly SupportResource[] = [
-  {
-    label: "为平妇女权益 24 小时热线",
-    href: "tel:15117905157",
-    type: "phone",
-    description: "15117905157（全年无休）",
-  },
-  {
-    label: "源众反性别暴力专线",
-    href: "tel:17701242202",
-    type: "phone",
-    description: "17701242202",
-  },
-  {
-    label: "北京千千律师事务所",
-    href: "tel:010-84833276",
-    type: "phone",
-    description: "010-84833276（工作日 9-12, 13-17）",
-  },
-  {
-    label: "橙律师（微信咨询）",
-    href: "https://weixin.qq.com",
-    type: "link",
-    description: "微信号 chenglvshi365",
-  },
-  {
-    label: "红枫心理支持热线",
-    href: "tel:010-68333388",
-    type: "phone",
-    description: "010-68333388（周一至五 9-21）",
-  },
-  {
-    label: "彩虹暴力终结所",
-    href: "tel:400-1166-308",
-    type: "phone",
-    description: "400-1166-308（性少数群体支持）",
-  },
-] as const
+const national = requiredPhone("national")
+export const CRISIS_HOTLINE = national.phone
+export const CRISIS_HOTLINE_LABEL = national.label
+export const LEGAL_CONTACT = requiredPhone("legal")
+export const RAYIN_REFERRAL = `${copy.referral} · ${copy.wechat} ${ORGANIZATION.supportWechat}`
+export const RAYIN_REMOVAL = `${copy.removal} · ${ORGANIZATION.supportEmail}`
+export const RAYIN_SUPPORT = [RAYIN_REFERRAL, RAYIN_REMOVAL].join("\n\n")
 
-export const CRISIS_HOTLINE = "15117905157"
-export const CRISIS_HOTLINE_LABEL = "为平妇女权益 24 小时热线"
+export function formatContact(contact: (typeof SUPPORT_RESOURCES)[number]) {
+  return [contact.label, contact.phone, contact.hours, contact.email].filter(Boolean).join(" · ")
+}
+
+export const RESOURCE_DIRECTORY = [
+  `## ${copy.special}`, RAYIN_SUPPORT, `## ${copy.map}`,
+  SUPPORT_RESOURCES.map(contact => `- ${formatContact(contact)}`).join("\n"),
+].join("\n\n")

@@ -17,7 +17,7 @@ export function deriveSelfHelpFromConversation(
   const seen = new Set<string>()
   const out: SelfHelpPanelItem[] = []
   for (const item of SELF_HELP_CATALOG) {
-    const hit = item.triggers.some((kw) =>
+    const hit = item.id === "legal-directory" || item.triggers.some((kw) =>
       lower.includes(kw.toLowerCase()),
     )
     if (hit && !seen.has(item.id)) {

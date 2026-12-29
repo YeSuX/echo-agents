@@ -1,3 +1,5 @@
+import { RAYIN_SUPPORT } from "./support-resources"
+
 export type LearnSection = {
   id: string
   title: string
@@ -99,22 +101,6 @@ export const LEARN_SECTIONS: readonly LearnSection[] = [
   {
     id: "resources",
     title: "支持资源汇总",
-    content: `### 法律援助
-
-- **北京千千律师事务所**：公益法律援助 | 电话 010-84833276（工作日 9-12, 13-17）| 邮件 gongyilvshi@woman-legalaid.org.cn
-- **橙律师**：公益法律援助 | 微信公众号搜索「橙律师」| 微信 chenglvshi365
-
-### 综合支持
-
-- **源众家庭与发展服务中心**：反性别暴力专线 17701242202 | 微信小程序「家暴求助」
-- **为平妇女权益机构**：24 小时热线 15117905157
-
-### 心理支持
-
-- **红枫妇女心理咨询**：010-68333388（周一至五 9-21）
-
-### 性少数群体
-
-- **彩虹暴力终结所**：热线 400-1166-308 | 邮件 editor_rainbowzz@163.com`,
+    content: RAYIN_SUPPORT,
   },
 ] as const

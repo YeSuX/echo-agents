@@ -1,60 +1,33 @@
 "use client"
 
-import {
-  ChevronDownIcon,
-  ExternalLinkIcon,
-  HeartHandshakeIcon,
-  PhoneIcon,
-} from "lucide-react"
-
+import Link from "next/link"
+import { ChevronDownIcon, PhoneIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { SUPPORT_RESOURCES } from "@/data/support-resources"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { SupportDirectory } from "@/components/support-directory"
+import { EmergencyExit } from "@/components/emergency-exit"
+import copy from "@/data/support.zh-CN.json"
 
-export function SupportResourcesDropdown() {
+export function SupportResourcesDropdown({ home = false }: { home?: boolean }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
-          <HeartHandshakeIcon className="size-4 text-primary" />
-          紧急支持
-          <ChevronDownIcon className="size-4 opacity-60" />
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size={home ? "lg" : "sm"} className={home ? "mt-4 w-full justify-start" : "gap-1.5"}>
+          <PhoneIcon aria-hidden="true" />{home ? copy.hotlines : copy.urgent}
+          <ChevronDownIcon className="ml-auto" aria-hidden="true" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          若您感到不适，可随时使用以下资源
-        </DropdownMenuLabel>
-        {SUPPORT_RESOURCES.map((item) => {
-          const Icon = item.type === "phone" ? PhoneIcon : ExternalLinkIcon
-          return (
-            <DropdownMenuItem key={item.label} asChild>
-              <a
-                href={item.href}
-                target={item.type === "link" ? "_blank" : undefined}
-                rel={item.type === "link" ? "noopener noreferrer" : undefined}
-                className="flex cursor-pointer items-center gap-2"
-              >
-                <Icon className="size-4 shrink-0" />
-                <span className="min-w-0">
-                  <span className="block text-sm">{item.label}</span>
-                  {item.description && (
-                    <span className="block text-xs text-muted-foreground">
-                      {item.description}
-                    </span>
-                  )}
-                </span>
-              </a>
-            </DropdownMenuItem>
-          )
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader className="text-left">
+          <DialogTitle>{copy.urgent}</DialogTitle>
+          <DialogDescription>{copy.emergencyNote}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link className="text-sm text-primary underline" href="/#support">{copy.special}</Link>
+          <EmergencyExit />
+        </div>
+        <SupportDirectory />
+      </DialogContent>
+    </Dialog>
   )
 }

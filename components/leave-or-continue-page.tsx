@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { DESIGN_ASSETS } from "@/lib/design-assets"
-import { ArrowLeftIcon, ExternalLinkIcon, PhoneIcon } from "lucide-react"
+import { ArrowLeftIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { SUPPORT_RESOURCES } from "@/data/support-resources"
+import { SupportDirectory } from "@/components/support-directory"
 
 export function LeaveOrContinuePage() {
   return (
@@ -51,36 +51,7 @@ export function LeaveOrContinuePage() {
               <p className="text-xs text-muted-foreground">
                 若您感到不适，可随时使用以下资源
               </p>
-              <ul className="space-y-1.5">
-                {SUPPORT_RESOURCES.map((item) => {
-                  const Icon =
-                    item.type === "phone" ? PhoneIcon : ExternalLinkIcon
-                  return (
-                    <li key={item.label}>
-                      <Link
-                        href={item.href}
-                        target={item.type === "link" ? "_blank" : undefined}
-                        rel={
-                          item.type === "link"
-                            ? "noopener noreferrer"
-                            : undefined
-                        }
-                        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-                      >
-                        <Icon className="size-4 shrink-0" />
-                        <span className="min-w-0">
-                          <span className="block">{item.label}</span>
-                          {item.description && (
-                            <span className="block text-xs text-muted-foreground">
-                              {item.description}
-                            </span>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
+              <SupportDirectory />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col items-center gap-1 border-t pt-6">

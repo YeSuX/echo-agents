@@ -164,7 +164,8 @@ describe("DeepSeek route integration with a synthetic upstream", () => {
         }
         let body = delta({ reasoning_content: "Consider the greeting. " })
         if (scenario === "reasoning-block") body += delta({ reasoning_content: "\u81ea\u4f5c\u81ea\u53d7" })
-        if (scenario === "error") body += event({ error: { message: "Synthetic failure", type: "server_error" } })
+        if (scenario === "retired-referral") body += delta({ content: "chenglvshi365" })
+        else if (scenario === "error") body += event({ error: { message: "Synthetic failure", type: "server_error" } })
         else if (scenario !== "empty") body += delta({ content: scenario === "answer-block" ? "\u81ea\u4f5c\u81ea\u53d7" : scenario === "guest-fabrication" ? "我后来慢慢找到了信任的人。" : "Hello, I am here." })
         if (scenario !== "truncated") body += delta({}, "stop")
         body += "data: [DONE]\n\n"
@@ -195,6 +196,15 @@ describe("DeepSeek route integration with a synthetic upstream", () => {
   }
 
   for (const mode of ["companion", "guest"]) {
+    test(`replaces a retired referral before streaming in ${mode} mode`, async () => {
+      scenario = "retired-referral"
+      const result = await consumeChatStream(await send(mode), noCallbacks)
+      expect(result.content).toContain("rayinhelp")
+      expect(result.content).toContain("gongyilvshi@woman-legalaid.org.cn")
+      expect(result.content).not.toContain("chenglvshi365")
+      expect(result.reasoning).toBe("")
+    })
+
     test(`returns reviewed thinking and answer in ${mode} mode`, async () => {
       scenario = "normal"
       const response = await send(mode)

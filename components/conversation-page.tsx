@@ -34,7 +34,7 @@ import {
   toChatApiMessages,
 } from "@/lib/chat-context"
 import { loadConversationHistory } from "@/lib/conversation-history"
-import { conversationToStoryDraft, createStoryDraft, writeStoryDraft } from "@/lib/story-contribution"
+import { EmergencyExit } from "@/components/emergency-exit"
 import { useConversationPersistence } from "@/hooks/use-conversation-persistence"
 
 import { GUEST_OPENING } from "@/data/guests"
@@ -98,28 +98,12 @@ function ConversationContent({
       },
     ]
   })
-  const messagesRef = useRef(messages)
-  messagesRef.current = messages
-  const [selfHelpItems, setSelfHelpItems] = useState<SelfHelpPanelItem[]>([])
+  const [selfHelpItems, setSelfHelpItems] = useState<SelfHelpPanelItem[]>(() => deriveSelfHelpFromConversation(""))
   const [isSending, setIsSending] = useState(false)
   const [streamingContent, setStreamingContent] = useState("")
   const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-
-  const prepareStoryDraft = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (isSending || historyLoading) {
-      event.preventDefault()
-      setError("Please wait for history to load and stop generation or wait for the reply before sharing.")
-      return
-    }
-    try {
-      writeStoryDraft(sessionStorage, createStoryDraft(conversationToStoryDraft(messagesRef.current)))
-    } catch {
-      event.preventDefault()
-      setError("The browser could not retain your draft. Copy the conversation before leaving.")
-    }
-  }
 
   useEffect(() => {
     const viewport = scrollRef.current
@@ -162,6 +146,7 @@ function ConversationContent({
           }
         }
         setMessages(restored)
+        setSelfHelpItems(deriveSelfHelpFromConversation(restored.filter(m => m.role === "user").map(m => m.content).join("\n")))
         setLoadedHistoryId(initialConversationId)
       })
       .catch((cause) => {
@@ -292,7 +277,7 @@ function ConversationContent({
 
   return (
     <div className="flex h-dvh flex-col bg-background">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-background px-4 py-3">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Button variant="ghost" size="icon" className="shrink-0" asChild>
             <Link href="/guests" aria-label="返回嘉宾列表">
@@ -321,21 +306,24 @@ function ConversationContent({
             <span className="text-xs">插画</span>
           </div>
         </div>
-        <DeepSeekConfigTrigger />
-        <VisitorHistoryClaim blocked={isSending} onClaimed={() => {
+        <EmergencyExit />
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <DeepSeekConfigTrigger />
+          <VisitorHistoryClaim blocked={isSending} onClaimed={() => {
             if (initialConversationId && loadedHistoryId !== initialConversationId) window.location.reload()
           }} />
-        <ConversationSaveControl
-          isSignedIn={persistence.isSignedIn}
-          historyEnabled={persistence.historyEnabled}
-          isLoading={persistence.isLoading}
-          loadError={persistence.error}
-          onRetry={persistence.retryPreferences}
-          onEnable={persistence.enableHistory}
-          onDisable={persistence.disableHistory}
-        />
-        <AuthControls compact signInRedirectUrl={persistence.signInRedirectUrl} busy={isSending} />
-        <SupportResourcesDropdown />
+          <ConversationSaveControl
+            isSignedIn={persistence.isSignedIn}
+            historyEnabled={persistence.historyEnabled}
+            isLoading={persistence.isLoading}
+            loadError={persistence.error}
+            onRetry={persistence.retryPreferences}
+            onEnable={persistence.enableHistory}
+            onDisable={persistence.disableHistory}
+          />
+          <AuthControls compact signInRedirectUrl={persistence.signInRedirectUrl} busy={isSending} />
+          <SupportResourcesDropdown />
+        </div>
       </header>
 
       {historyLoading && !error && !persistenceUnavailable && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground" role="status">正在读取对话记录…</p>}
@@ -448,14 +436,6 @@ function ConversationContent({
       <footer className="shrink-0 border-t px-4 py-2 text-center text-xs text-muted-foreground">
         <Link href="/guests" className="underline-offset-4 hover:underline">
           返回列表
-        </Link>
-        <span className="mx-2">·</span>
-        <Link
-          href="/support/end"
-          className="underline-offset-4 hover:underline"
-          onClick={prepareStoryDraft}
-        >
-          结束对话
         </Link>
         <span className="mx-2">·</span>
         <span>支持资源见顶部入口</span>

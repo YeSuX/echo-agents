@@ -36,9 +36,9 @@ export default function AssistancePage() {
             <Link href="/support" className={styles.textLink}>和小荧聊聊 <ArrowRightIcon size={16} aria-hidden="true" /></Link>
           </article>
           <article>
-            <h3>个案转介</h3>
-            <p>查看已有的法律、心理与反暴力支持资源。如需进一步联系相关机构，可以先向如荧说明需求，具体转介由团队沟通确认。</p>
-            <Link href="/#support" className={styles.textLink}>查看真人支持资源 <ArrowRightIcon size={16} aria-hidden="true" /></Link>
+            <h3><Link href="/#support">个案转介</Link></h3>
+            <p>查看已有的法律、心理与反暴力支持资源。如需进一步联系相关机构，可通过微信 {ORGANIZATION.supportWechat} 向如荧说明需求，具体转介由团队沟通确认。</p>
+            <Link href="/resources" className={styles.textLink}>查看真人支持资源 <ArrowRightIcon size={16} aria-hidden="true" /></Link>
           </article>
           <article>
             <h3>下架支援</h3>

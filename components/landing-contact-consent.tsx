@@ -7,15 +7,17 @@ import { DESIGN_ASSETS } from "@/lib/design-assets"
 import {
   ArrowRightIcon, ChevronDownIcon, MessageSquareIcon, TriangleAlertIcon,
   HeartHandshakeIcon, LockKeyholeIcon,
-  PhoneIcon, ExternalLinkIcon, ShieldCheckIcon,
+  ShieldCheckIcon,
 } from "lucide-react"
 import { StoryContributionDialog } from "@/components/story-contribution-dialog"
 import { readStoryDraft, createStoryDraft, type StoryDraft } from "@/lib/story-contribution"
 import { AuthControls } from "@/components/auth-controls"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { SUPPORT_RESOURCES } from "@/data/support-resources"
+import copy from "@/data/support.zh-CN.json"
+import { RayinSupport } from "@/components/support-directory"
+import { SupportResourcesDropdown } from "@/components/support-resources-dropdown"
+import { EmergencyExit } from "@/components/emergency-exit"
 import { HOME_FAQS, PARTNERS } from "@/data/organization"
 import { SiteBrand } from "@/components/site-brand"
 import { OrganizationFooter } from "@/components/organization-footer"
@@ -49,9 +51,10 @@ export function LandingContactConsent() {
           <Link href="/assistance">个案援助</Link>
           <Link href="/guests">嘉宾对话</Link>
           <Link href="/privacy">隐私承诺</Link>
-          <a href="#support">支持资源</a>
+          <Link href="/resources">{copy.resources}</Link>
           <AuthControls compact />
         </nav>
+        <EmergencyExit />
       </header>
       <main>
         <section className={styles.hero} aria-labelledby="welcome-heading">
@@ -72,7 +75,6 @@ export function LandingContactConsent() {
               </div>
               <div className={styles.heroFoot}>
                 <span><LockKeyholeIcon size={13} aria-hidden="true" />游客对话默认加密保存，可关闭或删除</span>
-                <a href="https://www.google.com">暂时离开此页 <ExternalLinkIcon size={12} aria-hidden="true" /></a>
               </div>
             </div>
             <SafetyPanel />
@@ -106,6 +108,7 @@ export function LandingContactConsent() {
         </section>
 
         <div className={styles.homeInformation}>
+          <RayinSupport />
           <section id="understand" className={styles.assistanceEntry} aria-labelledby="assistance-heading">
             <HeartHandshakeIcon size={30} aria-hidden="true" />
             <div>
@@ -149,7 +152,7 @@ export function LandingContactConsent() {
 
 function SafetyPanel() {
   return (
-    <aside id="support" className={styles.safetyPanel} aria-labelledby="safety-heading">
+    <aside className={styles.safetyPanel} aria-labelledby="safety-heading">
       <div className={styles.safetyHeading}>
         <ShieldCheckIcon size={20} aria-hidden="true" />
         <div>
@@ -160,23 +163,14 @@ function SafetyPanel() {
       <div className={styles.safetyBody}>
         <div className={styles.contentNotice}>
           <TriangleAlertIcon size={17} aria-hidden="true" />
-          <div><h3>内容提醒</h3><p>页面涉及性暴力和创伤主题。可能引发不适，感到不舒服时，请立即停下或使用下方资源。</p></div>
+          <div><h3>{copy.emergency}</h3><p>{copy.emergencyNote}</p></div>
         </div>
-        <div className={styles.supportHeading}><h3>需要真人支持</h3><span>可直接拨打</span></div>
-        <ul className={styles.supportList} role="list">
-          {SUPPORT_RESOURCES.slice(0, 3).map((item) => <SupportContact key={item.label} item={item} />)}
-        </ul>
-        <Collapsible>
-          <CollapsibleTrigger className={styles.resourceTrigger}>查看更多支持资源 <ChevronDownIcon size={15} aria-hidden="true" /></CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className={styles.supportList} role="list">
-              {SUPPORT_RESOURCES.slice(3).map((item) => <SupportContact key={item.label} item={item} />)}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
+        <SupportResourcesDropdown home />
+        <a className={styles.resourceTrigger} href="#support">{copy.special} <ArrowRightIcon size={15} aria-hidden="true" /></a>
+        <Link className={styles.resourceTrigger} href="/resources">{copy.more} <ArrowRightIcon size={15} aria-hidden="true" /></Link>
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" className={styles.privacyTrigger}><LockKeyholeIcon size={15} aria-hidden="true" />查看数据与隐私承诺 <ArrowRightIcon size={14} aria-hidden="true" /></Button>
+            <Button variant="outline" className={styles.privacyTrigger}><LockKeyholeIcon size={15} aria-hidden="true" />{copy.privacy} <ArrowRightIcon size={14} aria-hidden="true" /></Button>
           </DialogTrigger>
           <DialogContent className="max-h-[82vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
@@ -190,22 +184,13 @@ function SafetyPanel() {
                 </div>
               </DialogDescription>
             </DialogHeader>
-            <Button variant="outline" asChild><Link href="/privacy">阅读完整隐私说明</Link></Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button variant="outline" asChild><Link href="/privacy">阅读完整隐私说明</Link></Button>
+              <EmergencyExit />
+            </div>
           </DialogContent>
         </Dialog>
       </div>
     </aside>
-  )
-}
-
-function SupportContact({ item }: { item: (typeof SUPPORT_RESOURCES)[number] }) {
-  const Icon = item.type === "phone" ? PhoneIcon : ExternalLinkIcon
-  return (
-    <li>
-      <a href={item.href} target={item.type === "link" ? "_blank" : undefined} rel={item.type === "link" ? "noopener noreferrer" : undefined}>
-        <Icon size={17} aria-hidden="true" />
-        <span><strong>{item.label}</strong><small>{item.description}</small></span>
-      </a>
-    </li>
   )
 }

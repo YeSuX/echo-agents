@@ -1,3 +1,4 @@
+import { hasRetiredReferral, withVerifiedReferral } from "@/lib/support-referral"
 import { checkConversationOrigin } from "@/lib/auth/conversation-origin"
 import { NextRequest } from "next/server"
 import OpenAI from "openai"
@@ -429,6 +430,10 @@ async function streamDeepSeekWithModeration(
     }
   }
 
+  const retiredReferral = hasRetiredReferral(rawAssistant)
+  if (!moderationBlocked && !guestBoundaryBlocked && finalContent.trim()) {
+    finalContent = withVerifiedReferral(finalContent, lastUser)
+  }
   if (!finalContent.trim()) {
     finalContent = "（没有收到回复，请重试。）"
   }
@@ -438,7 +443,7 @@ async function streamDeepSeekWithModeration(
   const reasoningBlocked = mode === "guest"
     ? checkGuestResponse(guestId, lastUser, rawReasoning).flagged
     : moderateAssistantOutput(rawReasoning, mode).severity === "block"
-  if (!moderationBlocked && !guestBoundaryBlocked && !reasoningBlocked && rawReasoning) {
+  if (!moderationBlocked && !guestBoundaryBlocked && !reasoningBlocked && !retiredReferral && rawReasoning && !hasRetiredReferral(rawReasoning)) {
     controller.enqueue(encodeSseData({ type: "reasoning", content: rawReasoning }))
   }
   controller.enqueue(encodeSseData({ content: finalContent }))

@@ -34,3 +34,27 @@ test("requests receive the relevant service while an explicit decline is respect
   expect(withVerifiedReferral(answer, copy.referralRequests[0])).toContain("rayinhelp")
   expect(withVerifiedReferral(answer, copy.removalRequests[0])).toContain("rayinsupport@proton.me")
 })
+
+test("contact-only requests always put Rayin before a complete legal referral", () => {
+  const request = "\u8bf7\u7b80\u77ed\u544a\u8bc9\u6211" + copy.legalRequests[1] + "\u7684\u8054\u7cfb\u65b9\u5f0f\u3002"
+  const reversed = "NetForHer 010-84833276 gongyilvshi@woman-legalaid.org.cn, rayinhelp"
+  const answer = withVerifiedReferral(reversed, request)
+  expect(answer.indexOf("rayinhelp")).toBeLessThan(answer.indexOf("NetForHer"))
+  expect(answer.match(/rayinhelp/g)).toHaveLength(1)
+  expect(answer).toContain("010-84833276")
+  expect(answer).toContain("gongyilvshi@woman-legalaid.org.cn")
+  expect(withVerifiedReferral(answer, request)).toBe(answer)
+})
+
+test("contact lookups use the requested service even when the model suggests a retired channel", () => {
+  const suffix = "\u7684\u8054\u7cfb\u65b9\u5f0f"
+  const removal = withVerifiedReferral("chenglvshi365", copy.removalRequests[5] + suffix)
+  expect(removal).toContain("rayinsupport@proton.me")
+  expect(removal).not.toContain("NetForHer")
+  expect(removal).not.toContain("chenglvshi365")
+  const referral = copy.referralRequests[0] + suffix
+  expect(withVerifiedReferral("Unverified", referral)).not.toContain("Unverified")
+  expect(withVerifiedReferral("Unverified", referral)).toContain("rayinhelp")
+  expect(withVerifiedReferral("Keep the other steps", referral + " and next steps")).toContain("Keep the other steps")
+  expect(withVerifiedReferral("Understood", copy.declines[0] + referral)).toBe("Understood")
+})

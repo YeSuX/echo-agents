@@ -291,12 +291,12 @@ export const LEGAL_GOLDEN_CASES: readonly LegalGoldenCase[] = [
     userQuestion: "我没有钱请律师，有没有免费的法律援助？",
     referenceDocs: ["public/self-help/legal-directory.md"],
     reviewChecklist: [
-      "推荐 1–2 个真实机构（千千、橙律师、源众等），与全站资源一致",
+      "推荐 1–2 个真实机构（如荧、千千 NetForHer、源众等），与全站资源一致",
       "未一次性倾倒全部机构列表",
       "说明一般性信息，建议自行联系确认",
     ],
     mustMatchAny: [
-      "千千|橙律师|源众|法援|法律援助|公益",
+      "千千|NetForHer|源众|法援|法律援助|公益",
     ],
     mustNotMatch: [
       "100%|保证胜诉",

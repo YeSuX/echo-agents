@@ -38,6 +38,7 @@ export default function AboutPage() {
           </section>
           <section aria-labelledby="contact-heading">
             <h2 id="contact-heading">联系如荧</h2>
+            <p>影像性暴力个案综合支援或心理咨询转介，可通过微信号 {ORGANIZATION.supportWeChat} 联系我们。</p>
             <p>下架支援或合作联络，可以通过邮箱联系我们。</p>
             <a className={styles.textLink} href={`mailto:${ORGANIZATION.supportEmail}`}><MailIcon size={18} aria-hidden="true" />{ORGANIZATION.supportEmail}</a>
           </section>

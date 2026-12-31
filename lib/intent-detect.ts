@@ -1,3 +1,4 @@
+import { takedownIds } from "@/data/takedown-platforms"
 import { isCrisisMessage } from "@/lib/safety/crisis"
 
 export type UserIntent =
@@ -17,10 +18,6 @@ export type UserIntent =
   | "crisis"
 
 const INTENT_RULES: { intent: UserIntent; keywords: string[] }[] = [
-  {
-    intent: "takedown",
-    keywords: ["下架", "删除", "删掉", "移除", "举报", "投诉", "删帖", "申诉"],
-  },
   {
     intent: "evidence",
     keywords: ["证据", "截图", "录屏", "公证", "保存", "取证", "录像"],
@@ -93,9 +90,14 @@ const INTENT_RULES: { intent: UserIntent; keywords: string[] }[] = [
   },
 ]
 
+export function asksForTakedown(text: string) {
+  const request = text.replace(/(?:删除|删掉|移除|清除)(?:我的|本次|这条|这些|所有|全部|历史|本地|已保存的|保存的|的|\s)*(?:对话|聊天|历史记录|账号|账户)/g, "")
+  return /下架|删除|删掉|移除|举报|投诉|删帖|申诉|撤下|帮我删|要求.{0,5}删|takedown/i.test(request)
+}
+
 export function detectIntent(text: string): UserIntent[] {
   const t = text.toLowerCase()
-  const matched: UserIntent[] = []
+  const matched: UserIntent[] = asksForTakedown(text) ? ["takedown"] : []
   for (const rule of INTENT_RULES) {
     if (rule.keywords.some((kw) => t.includes(kw.toLowerCase()))) {
       matched.push(rule.intent)
@@ -106,7 +108,6 @@ export function detectIntent(text: string): UserIntent[] {
 }
 
 const INTENT_TO_SELF_HELP: Partial<Record<UserIntent, string[]>> = {
-  takedown: ["takedown-letter"],
   evidence: ["evidence-guide"],
   "report-police": ["rights-sop"],
   "legal-aid": ["legal-directory", "rights-sop"],
@@ -121,10 +122,10 @@ const INTENT_TO_SELF_HELP: Partial<Record<UserIntent, string[]>> = {
   "remote-abuse": ["rights-sop"],
 }
 
-export function selfHelpIdsForIntents(intents: UserIntent[]): string[] {
+export function selfHelpIdsForIntents(intents: UserIntent[], context = ""): string[] {
   const ids = new Set<string>()
   for (const intent of intents) {
-    const mapped = INTENT_TO_SELF_HELP[intent]
+    const mapped = intent === "takedown" ? takedownIds(context) : INTENT_TO_SELF_HELP[intent]
     if (mapped) {
       for (const id of mapped) ids.add(id)
     }

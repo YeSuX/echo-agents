@@ -1,3 +1,5 @@
+import { TAKEDOWN_EXAMPLES } from "./takedown-platforms"
+
 export type SelfHelpCatalogEntry = {
   id: string
   title: string
@@ -6,13 +8,23 @@ export type SelfHelpCatalogEntry = {
   triggers: readonly string[]
 }
 
+export const SUPPORT_MAP = {
+  id: "legal-directory",
+  title: "综合支持资源地图",
+  description: "除首页如荧专项服务外，还有这些机构可以为你提供法律援助、心理支持、生命危机干预等综合支持",
+  href: "/resources",
+  triggers: ["法援", "法律援助", "律师", "免费", "热线", "心理", "咨询"],
+}
+
 export const SELF_HELP_CATALOG: readonly SelfHelpCatalogEntry[] = [
+  SUPPORT_MAP,
+  ...TAKEDOWN_EXAMPLES,
   {
     id: "takedown-letter",
-    title: "下架函模板",
-    description: "面向主流平台的申诉文书框架。",
+    title: "下架函示例与平台选择",
+    description: "按涉事平台选择参考草稿，或联系如荧获得人工下架支援。",
     href: "/self-help/takedown-template.html",
-    triggers: ["下架", "删除", "举报", "投诉", "平台", "申诉"],
+    triggers: [],
   },
   {
     id: "rights-sop",
@@ -20,14 +32,6 @@ export const SELF_HELP_CATALOG: readonly SelfHelpCatalogEntry[] = [
     description: "从确认事实、收集证据到报警、起诉的完整流程概览。",
     href: "/self-help/rights-sop.md",
     triggers: ["维权", "报案", "律师", "怎么走", "流程", "步骤"],
-  },
-  {
-    id: "legal-directory",
-    title: "法律与心理支持资源",
-    description:
-      "千千律师事务所、橙律师、源众、彩虹暴力终结所、为平、红枫等机构联系方式。",
-    href: "/self-help/legal-directory.md",
-    triggers: ["法援", "法律援助", "律师", "免费", "热线", "心理", "咨询"],
   },
   {
     id: "evidence-guide",

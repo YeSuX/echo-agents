@@ -1,3 +1,4 @@
+import { currentLegalReferral, mentionsRetiredReferral } from "@/lib/support-recommendations"
 import { checkConversationOrigin } from "@/lib/auth/conversation-origin"
 import { NextRequest } from "next/server"
 import OpenAI from "openai"
@@ -429,6 +430,10 @@ async function streamDeepSeekWithModeration(
     }
   }
 
+  if (mentionsRetiredReferral(finalContent)) {
+    finalContent = currentLegalReferral()
+  }
+
   if (!finalContent.trim()) {
     finalContent = "（没有收到回复，请重试。）"
   }
@@ -438,7 +443,7 @@ async function streamDeepSeekWithModeration(
   const reasoningBlocked = mode === "guest"
     ? checkGuestResponse(guestId, lastUser, rawReasoning).flagged
     : moderateAssistantOutput(rawReasoning, mode).severity === "block"
-  if (!moderationBlocked && !guestBoundaryBlocked && !reasoningBlocked && rawReasoning) {
+  if (!moderationBlocked && !guestBoundaryBlocked && !reasoningBlocked && rawReasoning && !mentionsRetiredReferral(rawReasoning)) {
     controller.enqueue(encodeSseData({ type: "reasoning", content: rawReasoning }))
   }
   controller.enqueue(encodeSseData({ content: finalContent }))
@@ -594,7 +599,7 @@ export async function POST(req: NextRequest) {
     if (req.signal.aborted) abort.abort()
     const timer = setTimeout(() => abort.abort(), timeoutMs)
     const intents = detectIntent(routingContext)
-    const selfHelpIds = selfHelpIdsForIntents(intents)
+    const selfHelpIds = selfHelpIdsForIntents(intents, routingContext)
 
     let streamCancelled = false
     const readable = new ReadableStream<Uint8Array>({

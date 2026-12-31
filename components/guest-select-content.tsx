@@ -177,7 +177,7 @@ export function GuestSelectContent() {
         <p>如荧RAYIN · 让每一份微光，都被温柔看见</p>
         <nav aria-label="页脚导航">
           <Link href="/">返回首页</Link>
-          <Link href="/#support">支持资源</Link>
+          <Link href="/resources">支持资源</Link>
           <Link href="/learn">科普</Link>
           <Link href="/stories">案例</Link>
           <Link href="/privacy">隐私</Link>

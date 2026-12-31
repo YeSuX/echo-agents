@@ -37,8 +37,8 @@ export default function AssistancePage() {
           </article>
           <article>
             <h3>个案转介</h3>
-            <p>查看已有的法律、心理与反暴力支持资源。如需进一步联系相关机构，可以先向如荧说明需求，具体转介由团队沟通确认。</p>
-            <Link href="/#support" className={styles.textLink}>查看真人支持资源 <ArrowRightIcon size={16} aria-hidden="true" /></Link>
+            <p>如需影像性暴力个案综合支援或心理咨询转介，可以通过微信号 {ORGANIZATION.supportWeChat} 联系如荧。</p>
+            <Link href="/resources" className={styles.textLink}>查看真人支持资源 <ArrowRightIcon size={16} aria-hidden="true" /></Link>
           </article>
           <article>
             <h3>下架支援</h3>

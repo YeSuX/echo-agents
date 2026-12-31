@@ -11,7 +11,7 @@ import { AGENT_PROMPTS, fillPrompt, renderPrivacyPrinciples } from "../lib/agent
 import { HARD_PROHIBITIONS, SUPPORT_RESOURCES_TEXT, CRISIS_PROTOCOL } from "../lib/companion-prompt-parts"
 import { CRISIS_FIXED_RESPONSE, CRISIS_CHECK_IN_RESPONSE, PROMPT_INJECTION_DETECTED_NOTE } from "../lib/safety/constants"
 import { GUESTS, getGuestProfile } from "../data/guests"
-import { SUPPORT_RESOURCES } from "../data/support-resources"
+import { contactsFor, SUPPORT_RESOURCES } from "../data/support-resources"
 
 describe("companion style integration", () => {
   for (const query of ["我现在只想说说，不想听建议", ...LEGAL_GOLDEN_CASES.map(c => c.userQuestion)]) {
@@ -40,7 +40,7 @@ describe("companion style integration", () => {
   it("uses one source for resources and both crisis responses", () => {
     for (const resource of SUPPORT_RESOURCES) {
       assert.ok(SUPPORT_RESOURCES_TEXT.includes(resource.label))
-      assert.ok(SUPPORT_RESOURCES_TEXT.includes(resource.href))
+      for (const { text } of contactsFor(resource)) assert.ok(SUPPORT_RESOURCES_TEXT.includes(text))
     }
     assert.ok(CRISIS_PROTOCOL.includes(CRISIS_FIXED_RESPONSE))
     assert.ok(CRISIS_PROTOCOL.includes(CRISIS_CHECK_IN_RESPONSE))

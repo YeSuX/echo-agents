@@ -41,7 +41,7 @@ ${LEARN_GUIDE}
 ${matchedCaseSummaries || "（当前无匹配摘要，仅提供通用支持与路径说明）"}
 ${sopSection}
 ## 自助工具
-当用户表达下架、删除、投诉等需求时，告知界面会提供对应的维权指南与模板下载，并简要说明首要步骤。
+当用户寻求影像下架时，简要说明首要步骤。
 ${AGENT_PROMPTS.companion.legalGuidance}
 
 ${SUPPORT_RESOURCES_TEXT}

@@ -7,15 +7,15 @@ import { DESIGN_ASSETS } from "@/lib/design-assets"
 import {
   ArrowRightIcon, ChevronDownIcon, MessageSquareIcon, TriangleAlertIcon,
   HeartHandshakeIcon, LockKeyholeIcon,
-  PhoneIcon, ExternalLinkIcon, ShieldCheckIcon,
+  PhoneIcon, ShieldCheckIcon,
 } from "lucide-react"
 import { StoryContributionDialog } from "@/components/story-contribution-dialog"
 import { readStoryDraft, createStoryDraft, type StoryDraft } from "@/lib/story-contribution"
 import { AuthControls } from "@/components/auth-controls"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { SUPPORT_RESOURCES } from "@/data/support-resources"
+import { EmergencyExit } from "@/components/emergency-exit"
+import { RayinServices, SupportDirectory } from "@/components/support-directory"
 import { HOME_FAQS, PARTNERS } from "@/data/organization"
 import { SiteBrand } from "@/components/site-brand"
 import { OrganizationFooter } from "@/components/organization-footer"
@@ -49,9 +49,10 @@ export function LandingContactConsent() {
           <Link href="/assistance">个案援助</Link>
           <Link href="/guests">嘉宾对话</Link>
           <Link href="/privacy">隐私承诺</Link>
-          <a href="#support">支持资源</a>
+          <Link href="/resources">支持资源</Link>
           <AuthControls compact />
         </nav>
+        <EmergencyExit />
       </header>
       <main>
         <section className={styles.hero} aria-labelledby="welcome-heading">
@@ -72,11 +73,18 @@ export function LandingContactConsent() {
               </div>
               <div className={styles.heroFoot}>
                 <span><LockKeyholeIcon size={13} aria-hidden="true" />游客对话默认加密保存，可关闭或删除</span>
-                <a href="https://www.google.com">暂时离开此页 <ExternalLinkIcon size={12} aria-hidden="true" /></a>
               </div>
             </div>
             <SafetyPanel />
           </div>
+        </section>
+
+        <section id="rayin-services" aria-labelledby="services-heading" className={styles.specialServices}>
+          <div>
+            <h2 id="services-heading">如荧专项支持服务</h2>
+            <p>可以先简要说明需求，无需发送私密影像。</p>
+          </div>
+          <RayinServices />
         </section>
 
         <section className={styles.storiesSection} aria-labelledby="guest-stories-heading">
@@ -160,20 +168,28 @@ function SafetyPanel() {
       <div className={styles.safetyBody}>
         <div className={styles.contentNotice}>
           <TriangleAlertIcon size={17} aria-hidden="true" />
-          <div><h3>内容提醒</h3><p>页面涉及性暴力和创伤主题。可能引发不适，感到不舒服时，请立即停下或使用下方资源。</p></div>
+          <div><h3>内容提醒</h3><p>页面涉及性暴力和创伤主题，如感到不适可以随时停下。若正面临人身危险，请优先联系当地紧急服务或可信任的人。</p></div>
         </div>
-        <div className={styles.supportHeading}><h3>需要真人支持</h3><span>可直接拨打</span></div>
-        <ul className={styles.supportList} role="list">
-          {SUPPORT_RESOURCES.slice(0, 3).map((item) => <SupportContact key={item.label} item={item} />)}
-        </ul>
-        <Collapsible>
-          <CollapsibleTrigger className={styles.resourceTrigger}>查看更多支持资源 <ChevronDownIcon size={15} aria-hidden="true" /></CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className={styles.supportList} role="list">
-              {SUPPORT_RESOURCES.slice(3).map((item) => <SupportContact key={item.label} item={item} />)}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
+        <Dialog>
+          <DialogTrigger asChild>
+            <button type="button" className={styles.resourceTrigger}>
+              <PhoneIcon size={17} aria-hidden="true" />联系性别暴力援助热线
+              <ChevronDownIcon size={16} aria-hidden="true" />
+            </button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>热线与咨询邮箱</DialogTitle>
+              <DialogDescription>如正面临人身危险，请优先联系当地紧急服务或身边可信任的人。</DialogDescription>
+            </DialogHeader>
+            <div className="sticky top-0 bg-background py-1"><EmergencyExit /></div>
+            <SupportDirectory />
+          </DialogContent>
+        </Dialog>
+        <div className="my-4 flex flex-wrap gap-x-5 gap-y-3 text-sm text-[#604575]">
+          <a href="#rayin-services">如荧专项支持服务</a>
+          <Link className="inline-flex items-center gap-1" href="/resources">查看更多支持资源 <ArrowRightIcon size={14} aria-hidden="true" /></Link>
+        </div>
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="outline" className={styles.privacyTrigger}><LockKeyholeIcon size={15} aria-hidden="true" />查看数据与隐私承诺 <ArrowRightIcon size={14} aria-hidden="true" /></Button>
@@ -195,17 +211,5 @@ function SafetyPanel() {
         </Dialog>
       </div>
     </aside>
-  )
-}
-
-function SupportContact({ item }: { item: (typeof SUPPORT_RESOURCES)[number] }) {
-  const Icon = item.type === "phone" ? PhoneIcon : ExternalLinkIcon
-  return (
-    <li>
-      <a href={item.href} target={item.type === "link" ? "_blank" : undefined} rel={item.type === "link" ? "noopener noreferrer" : undefined}>
-        <Icon size={17} aria-hidden="true" />
-        <span><strong>{item.label}</strong><small>{item.description}</small></span>
-      </a>
-    </li>
   )
 }

@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { RayinServices, ServiceLink, SupportDirectory } from "@/components/support-directory"
 import { LEARN_SECTIONS } from "@/data/learn-sections"
 import { AgentMarkdown } from "@/components/agent-markdown"
 
@@ -39,6 +40,13 @@ export default function LearnPage() {
         <section key={s.id} className="mt-10 scroll-mt-8 space-y-4" id={s.id}>
           <h2 className="text-lg font-medium">{s.title}</h2>
           <AgentMarkdown content={s.content} className="text-sm" />
+          {s.id === "resources" && (
+            <>
+              <RayinServices />
+              <ServiceLink />
+              <SupportDirectory />
+            </>
+          )}
         </section>
       ))}
 

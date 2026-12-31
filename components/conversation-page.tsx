@@ -21,6 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   deriveSelfHelpFromConversation,
   mergeSelfHelpDeduped,
+  orderedSelfHelp,
   type SelfHelpPanelItem,
 } from "@/lib/derive-self-help"
 import feedback from "@/data/beta-feedback.zh-CN.json"
@@ -34,7 +35,7 @@ import {
   toChatApiMessages,
 } from "@/lib/chat-context"
 import { loadConversationHistory } from "@/lib/conversation-history"
-import { conversationToStoryDraft, createStoryDraft, writeStoryDraft } from "@/lib/story-contribution"
+import { EmergencyExit } from "@/components/emergency-exit"
 import { useConversationPersistence } from "@/hooks/use-conversation-persistence"
 
 import { GUEST_OPENING } from "@/data/guests"
@@ -98,28 +99,12 @@ function ConversationContent({
       },
     ]
   })
-  const messagesRef = useRef(messages)
-  messagesRef.current = messages
   const [selfHelpItems, setSelfHelpItems] = useState<SelfHelpPanelItem[]>([])
   const [isSending, setIsSending] = useState(false)
   const [streamingContent, setStreamingContent] = useState("")
   const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-
-  const prepareStoryDraft = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (isSending || historyLoading) {
-      event.preventDefault()
-      setError("Please wait for history to load and stop generation or wait for the reply before sharing.")
-      return
-    }
-    try {
-      writeStoryDraft(sessionStorage, createStoryDraft(conversationToStoryDraft(messagesRef.current)))
-    } catch {
-      event.preventDefault()
-      setError("The browser could not retain your draft. Copy the conversation before leaving.")
-    }
-  }
 
   useEffect(() => {
     const viewport = scrollRef.current
@@ -162,6 +147,7 @@ function ConversationContent({
           }
         }
         setMessages(restored)
+        setSelfHelpItems(deriveSelfHelpFromConversation(conversationUserText(restored)))
         setLoadedHistoryId(initialConversationId)
       })
       .catch((cause) => {
@@ -292,8 +278,8 @@ function ConversationContent({
 
   return (
     <div className="flex h-dvh flex-col bg-background">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-background px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+      <header className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-b bg-background px-3 py-2">
+        <div className="flex min-w-0 basis-full items-center gap-2 lg:flex-1">
           <Button variant="ghost" size="icon" className="shrink-0" asChild>
             <Link href="/guests" aria-label="返回嘉宾列表">
               <ArrowLeftIcon className="size-5" />
@@ -320,6 +306,7 @@ function ConversationContent({
           >
             <span className="text-xs">插画</span>
           </div>
+          <EmergencyExit />
         </div>
         <DeepSeekConfigTrigger />
         <VisitorHistoryClaim blocked={isSending} onClaimed={() => {
@@ -357,26 +344,24 @@ function ConversationContent({
         </div>
       )}
 
-      {selfHelpItems.length > 0 && (
-        <div className="shrink-0 border-b bg-muted/30 px-4 py-2">
-          <p className="mb-1 text-xs font-medium text-muted-foreground">
-            推荐资源
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {selfHelpItems.map((item) => (
-              <a
-                key={item.id}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border bg-background px-2.5 py-1 text-xs underline-offset-2 hover:underline"
-              >
-                {item.title}
-              </a>
-            ))}
-          </div>
+      <div className="max-h-[20dvh] shrink-0 overflow-y-auto border-b bg-muted/30 px-4 py-2">
+        <p className="mb-1 text-xs font-medium text-muted-foreground">
+          推荐资源
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {orderedSelfHelp(selfHelpItems).map((item) => (
+            <a
+              key={item.id}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full border bg-background px-2.5 py-1 text-xs underline-offset-2 hover:underline"
+            >
+              {item.title}
+            </a>
+          ))}
         </div>
-      )}
+      </div>
 
       <ScrollArea viewportRef={scrollRef} className="min-h-0 flex-1">
         <main
@@ -448,14 +433,6 @@ function ConversationContent({
       <footer className="shrink-0 border-t px-4 py-2 text-center text-xs text-muted-foreground">
         <Link href="/guests" className="underline-offset-4 hover:underline">
           返回列表
-        </Link>
-        <span className="mx-2">·</span>
-        <Link
-          href="/support/end"
-          className="underline-offset-4 hover:underline"
-          onClick={prepareStoryDraft}
-        >
-          结束对话
         </Link>
         <span className="mx-2">·</span>
         <span>支持资源见顶部入口</span>

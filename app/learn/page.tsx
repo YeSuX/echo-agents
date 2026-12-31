@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { LEARN_SECTIONS } from "@/data/learn-sections"
-import { SupportDirectory } from "@/components/support-directory"
+import { RayinServiceCards, SupportDirectory } from "@/components/support-directory"
 import copy from "@/data/support.zh-CN.json"
 import { AgentMarkdown } from "@/components/agent-markdown"
 
@@ -43,7 +43,7 @@ export default function LearnPage() {
           {s.id === "resources" ? (
             <>
               <Link href="/#support" className="text-primary underline">{copy.special}</Link>
-              <AgentMarkdown content={s.content} className="text-sm" />
+              <RayinServiceCards />
               <SupportDirectory />
             </>
           ) : <AgentMarkdown content={s.content} className="text-sm" />}

@@ -346,7 +346,7 @@ function ConversationContent({
       )}
 
       {selfHelpItems.length > 0 && (
-        <div className="shrink-0 border-b bg-muted/30 px-4 py-2">
+        <div className="max-h-[20dvh] shrink-0 overflow-y-auto border-b bg-muted/30 px-4 py-2">
           <p className="mb-1 text-xs font-medium text-muted-foreground">
             推荐资源
           </p>

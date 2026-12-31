@@ -118,7 +118,7 @@
 
 @media (max-width: 1023px) {
   .selfHelpContent { padding-top: 24px; }
-  .resourceNav { padding-right: 48px; }
+  .resourceNav { gap: 8px; padding: 12px 46px 12px 14px; }
   .welcomeAvatar { width: 190px; }
 }
 

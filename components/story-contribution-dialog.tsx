@@ -94,7 +94,7 @@ export function StoryContributionDialog({ open, onOpenChange, initialDraft, init
         <DialogHeader>
           <DialogTitle>匿名分享你的经历（可选）</DialogTitle>
           <DialogDescription className="leading-7">
-            你可以直接填写经历，也可以审阅从对话带入的草稿。请删除不愿分享的内容，尤其是姓名、日期、地点等身份线索。对话草稿包含你的消息和 AI 已完成的回复，不包含模型思考过程。
+            你可以只写愿意分享的部分。提交前请检查草稿，删除姓名、日期、地点等可能暴露身份的线索。
           </DialogDescription>
         </DialogHeader>
         {!submitted && <>

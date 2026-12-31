@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import copy from "@/data/support.zh-CN.json"
 import { SupportDirectory } from "@/components/support-directory"
 import { EmergencyExit } from "@/components/emergency-exit"
 
@@ -44,6 +45,7 @@ export function SupportEndPage() {
           </div>
 
           <div className="my-5"><EmergencyExit /></div>
+          <Link href="/#support" className="text-sm text-primary underline">{copy.special}</Link>
           <SupportDirectory />
         </div>
       </main>

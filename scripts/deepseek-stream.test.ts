@@ -164,7 +164,10 @@ describe("DeepSeek route integration with a synthetic upstream", () => {
         }
         let body = delta({ reasoning_content: "Consider the greeting. " })
         if (scenario === "reasoning-block") body += delta({ reasoning_content: "\u81ea\u4f5c\u81ea\u53d7" })
-        if (scenario === "retired-referral") body += delta({ content: "chenglvshi365" })
+        if (scenario === "retired") {
+          body += delta({ reasoning_content: "chenglvshi365" })
+          body += delta({ content: "请联系橙" }) + delta({ content: "律师" })
+        } else if (scenario === "retired-referral") body += delta({ content: "chenglvshi365" })
         else if (scenario === "error") body += event({ error: { message: "Synthetic failure", type: "server_error" } })
         else if (scenario !== "empty") body += delta({ content: scenario === "answer-block" ? "\u81ea\u4f5c\u81ea\u53d7" : scenario === "guest-fabrication" ? "我后来慢慢找到了信任的人。" : "Hello, I am here." })
         if (scenario !== "truncated") body += delta({}, "stop")
@@ -218,6 +221,33 @@ describe("DeepSeek route integration with a synthetic upstream", () => {
       expect(messages[0]).toEqual({ role: "system", content: getChatSystemPrompt({ mode: mode as "companion" | "guest", guestId: "1", routingContext: "Hello", persistence: "ephemeral", injectionDetected: false }) })
     })
   }
+
+  for (const mode of ["companion", "guest"]) {
+    test(`replaces withdrawn referrals before streaming in ${mode} mode`, async () => {
+      scenario = "retired"
+      const result = await consumeChatStream(await send(mode), noCallbacks)
+      expect(result.reasoning).toBe("")
+      expect(result.content).not.toContain("橙律师")
+      expect(result.content).toContain("010-84833276")
+      expect(result.content).toContain("gongyilvshi@woman-legalaid.org.cn")
+    })
+  }
+
+  test("a platform-only follow-up routes to the matching example", async () => {
+    scenario = "normal"
+    const response = await POST(new NextRequest("http://localhost/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "companion", persistence: "ephemeral", messages: [
+        { role: "user", content: "我想让他们删掉内容" },
+        { role: "assistant", content: "涉及哪个平台？" },
+        { role: "user", content: "是在 Instagram" },
+      ] }),
+    }))
+    const ids: string[] = []
+    await consumeChatStream(response, { ...noCallbacks, onSelfHelp: items => ids.push(...items.map(i => i.id)) })
+    expect(ids).toContain("takedown-meta")
+    expect(ids).not.toContain("takedown-letter")
+  })
 
   for (const failure of ["empty", "truncated", "error", "answer-block"]) {
     test(`clears reasoning and replaces the answer after ${failure}`, async () => {

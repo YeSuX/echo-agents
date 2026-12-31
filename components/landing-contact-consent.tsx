@@ -81,6 +81,10 @@ export function LandingContactConsent() {
           </div>
         </section>
 
+        <div className="mx-auto mt-8 max-w-[1120px] px-4 sm:px-9">
+          <RayinSupport />
+        </div>
+
         <section className={styles.storiesSection} aria-labelledby="guest-stories-heading">
           <div className={styles.storiesContent}>
             <p className={styles.smallLabel}><MessageSquareIcon size={17} aria-hidden="true" />嘉宾对话</p>
@@ -108,7 +112,6 @@ export function LandingContactConsent() {
         </section>
 
         <div className={styles.homeInformation}>
-          <RayinSupport />
           <section id="understand" className={styles.assistanceEntry} aria-labelledby="assistance-heading">
             <HeartHandshakeIcon size={30} aria-hidden="true" />
             <div>
@@ -163,7 +166,7 @@ function SafetyPanel() {
       <div className={styles.safetyBody}>
         <div className={styles.contentNotice}>
           <TriangleAlertIcon size={17} aria-hidden="true" />
-          <div><h3>{copy.emergency}</h3><p>{copy.emergencyNote}</p></div>
+          <div><h3>{copy.emergency}</h3><p>页面涉及性暴力和创伤主题，如感到不适可以随时停下。{copy.emergencyNote}</p></div>
         </div>
         <SupportResourcesDropdown home />
         <a className={styles.resourceTrigger} href="#support">{copy.special} <ArrowRightIcon size={15} aria-hidden="true" /></a>

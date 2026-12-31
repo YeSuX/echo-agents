@@ -599,7 +599,7 @@ export async function POST(req: NextRequest) {
     if (req.signal.aborted) abort.abort()
     const timer = setTimeout(() => abort.abort(), timeoutMs)
     const intents = detectIntent(routingContext)
-    const selfHelpIds = selfHelpIdsForIntents(intents)
+    const selfHelpIds = selfHelpIdsForIntents(intents, routingContext)
 
     let streamCancelled = false
     const readable = new ReadableStream<Uint8Array>({

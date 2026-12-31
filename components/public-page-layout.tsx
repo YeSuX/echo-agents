@@ -2,6 +2,7 @@ import copy from "@/data/support.zh-CN.json"
 import type { ReactNode } from "react"
 import Link from "next/link"
 
+import { EmergencyExit } from "@/components/emergency-exit"
 import { OrganizationFooter } from "@/components/organization-footer"
 import { SiteBrand } from "@/components/site-brand"
 import styles from "@/components/landing-contact-consent.module.css"
@@ -19,6 +20,7 @@ export function PublicPageLayout({ current, children }: { current: "about" | "as
           <Link href="/">首页</Link>
           <Link href="/support">和小荧聊聊</Link>
         </nav>
+        <EmergencyExit />
       </header>
       <main id="page-content" tabIndex={-1}>{children}</main>
       <OrganizationFooter />

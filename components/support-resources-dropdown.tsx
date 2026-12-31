@@ -22,7 +22,7 @@ export function SupportResourcesDropdown({ home = false }: { home?: boolean }) {
           <DialogTitle>{copy.urgent}</DialogTitle>
           <DialogDescription>{copy.emergencyNote}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="sticky top-0 flex flex-wrap items-center justify-between gap-2 bg-background py-1">
           <Link className="text-sm text-primary underline" href="/#support">{copy.special}</Link>
           <EmergencyExit />
         </div>

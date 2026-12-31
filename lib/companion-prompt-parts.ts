@@ -14,6 +14,7 @@ export const LEARN_GUIDE = AGENT_PROMPTS.companion.learnGuide
 
 export const SUPPORT_RESOURCES_TEXT = [
   copy.policy,
+  "用户想移除网上的内容时，若还不知道平台，只询问平台名称，不要求链接、账号或影像。已说明平台时直接引导至对应的自助包示例，不重复追问。示例未经法务审核，不是正式文书。删除聊天记录不属于影像下架需求。",
   copy.special,
   RAYIN_SUPPORT,
   ...SUPPORT_RESOURCES.map(contact => `- ${formatContact(contact)} (${contact.href})`),

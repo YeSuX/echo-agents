@@ -8,19 +8,25 @@ export function RayinSupport() {
     <section id="support" className="scroll-mt-6 rounded-2xl bg-[#f6eff9] p-6 text-[#52396b] sm:p-8" aria-labelledby="rayin-support">
       <h2 id="rayin-support" className="text-2xl font-medium">{copy.special}</h2>
       <p className="mt-2 text-sm leading-6">{copy.intro}</p>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-white p-5">
-          <MessageCircleIcon aria-hidden="true" />
-          <h3 className="mt-3 font-medium">{copy.referral}</h3>
-          <p className="mt-2 select-all">{copy.wechat} {ORGANIZATION.supportWechat}</p>
-        </div>
-        <a className="rounded-xl bg-white p-5 hover:underline" href={`mailto:${ORGANIZATION.supportEmail}`}>
-          <MailIcon aria-hidden="true" />
-          <h3 className="mt-3 font-medium">{copy.removal}</h3>
-          <p className="mt-2 [overflow-wrap:anywhere]">{ORGANIZATION.supportEmail}</p>
-        </a>
-      </div>
+      <RayinServiceCards />
     </section>
+  )
+}
+
+export function RayinServiceCards() {
+  return (
+    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="rounded-xl bg-white p-5">
+        <MessageCircleIcon aria-hidden="true" />
+        <h3 className="mt-3 font-medium">{copy.referral}</h3>
+        <p className="mt-2 select-all">{copy.wechat} {ORGANIZATION.supportWechat}</p>
+      </div>
+      <a className="rounded-xl bg-white p-5 hover:underline" href={`mailto:${ORGANIZATION.supportEmail}`}>
+        <MailIcon aria-hidden="true" />
+        <h3 className="mt-3 font-medium">{copy.removal}</h3>
+        <p className="mt-2 [overflow-wrap:anywhere]">{ORGANIZATION.supportEmail}</p>
+      </a>
+    </div>
   )
 }
 

@@ -1,4 +1,5 @@
 import copy from "./support.zh-CN.json"
+import { TAKEDOWN_EXAMPLES } from "./takedown-platforms"
 
 export type SelfHelpCatalogEntry = {
   id: string
@@ -16,12 +17,13 @@ export const SELF_HELP_CATALOG: readonly SelfHelpCatalogEntry[] = [
     href: "/resources",
     triggers: [],
   },
+  ...TAKEDOWN_EXAMPLES,
   {
     id: "takedown-letter",
-    title: "下架函模板",
-    description: "面向主流平台的申诉文书框架。",
+    title: "下架函示例与平台选择",
+    description: "按涉事平台选择参考草稿，或联系如荧获得人工下架支援。",
     href: "/self-help/takedown-template.html",
-    triggers: ["下架", "删除", "举报", "投诉", "平台", "申诉"],
+    triggers: [],
   },
   {
     id: "rights-sop",
